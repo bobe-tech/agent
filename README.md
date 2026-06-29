@@ -49,10 +49,11 @@ core/
     market-data/ — Binance klines (публичный data-host)
     persistence/ — Postgres-репозитории (свечи, позиции, журнал решений)
   cli/           — Node-команды: refresh-candles, tick, install-seed
-  config.ts/.json — список торговых пар
+  config.ts      — загрузчик списка торговых пар (из config/app.json; в тестах config/test.json)
 
-api/   — REST API на Fastify + TypeScript (читает БД), импортирует core/
-front/ — SPA на React + Vite + Tailwind v4 + HeroUI (дашборд)
+config/ — пары: app.json (боевые) и test.json (виртуальная TEST/USDT для тестов); выбор по NODE_ENV
+api/    — REST API на Fastify + TypeScript (читает БД), импортирует core/
+front/  — SPA на React + Vite + Tailwind v4 + HeroUI (дашборд)
 ```
 
 **Абстракция биржи.** Домен зависит только от порта `Exchange` (`core/domain/exchange/types.ts`):
@@ -165,8 +166,8 @@ front/ — SPA на React + Vite + Tailwind v4 + HeroUI (дашборд)
    DB-тестов), при необходимости `BINANCE_API_BASE`, `CANDLES_KEEP_DAYS`, параметры API.
 3. `npm ci` — зависимости проекта (единый `node_modules` в корне).
 4. `bash db/migrate.sh bobe_agent` — применить миграции (идемпотентно; `--status` — что применено).
-5. `npm run install:seed` — посеять параметры всех пар из `core/config.json` (+ виртуальная
-   `TEST/USDT`) и прогреть свечи (1h).
+5. `npm run install:seed` — посеять параметры всех пар из `config/app.json` и прогреть свечи (1h).
+   Тестовая пара `TEST/USDT` здесь НЕ сеется — её отдельно поднимает vitest globalSetup для тестов.
 
 ## Запуск (CLI)
 
