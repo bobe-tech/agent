@@ -31,10 +31,17 @@ describe('run_trade_tick (интеграция домен + TestExchange)', () =
     expect(saved).toBeNull();
   });
 
-  it('OPEN_LONG исполняется через биржу и сохраняет позицию с filled-ордером', async () => {
+  it('OPEN_LONG исполняется через биржу по ask (спред>0) и сохраняет позицию с filled-ордером', async () => {
     const bars = candles(long_series(shallow_dip));
-    const ex = new TestExchange({ balances: { USDT: 1000 } });
-    ex.set_mark('TEST/USDT', bars[bars.length - 1]!.c);
+    const mark = bars[bars.length - 1]!.c;
+    // Ненулевой спред (10 bps) → ask≠bid. Спред мал относительно порогов входа, поэтому OPEN_LONG
+    // всё равно срабатывает (сигнал считается по live_close/CRSI, а не по котировкам).
+    const ex = new TestExchange({ balances: { USDT: 1000 }, spread_bps: 10 });
+    ex.set_mark('TEST/USDT', mark);
+    // Безусловная проверка вырождения ask/bid: при спреде>0 ask строго выше bid и выше метки.
+    const quote = await ex.get_quote('TEST/USDT');
+    expect(quote.ask).toBeGreaterThan(quote.bid);
+    expect(quote.ask).toBeGreaterThan(mark);
     let saved: DomainPosition | null = null;
     const r = await run_trade_tick({
       pair: 'TEST/USDT', candles: bars, params, strategy: no_stop_dca, exchange: ex,
@@ -50,6 +57,8 @@ describe('run_trade_tick (интеграция домен + TestExchange)', () =
     expect(saved).not.toBeNull();
     expect(saved!.opened_size).toBeGreaterThan(0);
     expect(saved!.orders[0]!.status).toBe('filled');
+    // Вход исполнился по ask, который выше метки цены (спред оплачен покупателем).
+    expect(saved!.orders[0]!.filled_price).toBeGreaterThan(mark);
   });
 
   it('журнал пишется при ошибке исполнения, и ошибка пробрасывается', async () => {

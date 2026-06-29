@@ -37,6 +37,18 @@ const DEFAULT_PARAMS: NoStopDcaParams = {
 // Берём максимум из required_history стратегии и 720 (≈30 суток H1), чтобы ADD на avg2 точно сработал.
 const HISTORY_LIMIT = Math.max(no_stop_dca.required_history, 720);
 
+// Издержки paper-trading (TestExchange) из env с реалистичными дефолтами: спред 10 bps (0.1%, половина
+// в каждую сторону от метки → ask≠bid), комиссия и проскальзывание по умолчанию выключены. Сам дефолт
+// конструктора TestExchange остаётся нулевым (на него опираются unit-тесты) — издержки задаём здесь явно.
+// Надёжный разбор: пустое/нечисловое значение env → дефолт (а не 0/NaN).
+const env_num = (v: string | undefined, d: number): number => {
+  const n = Number(v);
+  return v != null && v !== '' && Number.isFinite(n) ? n : d;
+};
+const PAPER_SPREAD_BPS = env_num(process.env.PAPER_SPREAD_BPS, 10);
+const PAPER_FEE_BPS = env_num(process.env.PAPER_FEE_BPS, 0);
+const PAPER_SLIPPAGE_BPS = env_num(process.env.PAPER_SLIPPAGE_BPS, 0);
+
 // Реестр стратегий: единая точка выбора по имени (config.strategy). Новые стратегии регистрируются здесь.
 const strategy_registry = new StrategyRegistry();
 strategy_registry.register(no_stop_dca);
@@ -59,7 +71,13 @@ export function build_tick_deps(pair: string, opts: BuildTickDepsOpts = {}): Tic
   const candles = opts.candles ?? [];
   const params = opts.params ?? DEFAULT_PARAMS;
   const now = opts.now ?? Math.floor(Date.now() / 1000);
-  const exchange = opts.exchange ?? new TestExchange({ balances: { USDT: 1_000_000 } });
+  // Приоритет у opts.exchange (тесты/бэктест); иначе — paper-trading биржа с издержками из env.
+  const exchange = opts.exchange ?? new TestExchange({
+    balances: { USDT: 1_000_000 },
+    spread_bps: PAPER_SPREAD_BPS,
+    fee_bps: PAPER_FEE_BPS,
+    slippage_bps: PAPER_SLIPPAGE_BPS,
+  });
   // Стратегию разрешаем через реестр по имени (из config.strategy); дефолт — no-stop-dca.
   const strategy = strategy_registry.get(opts.strategy_name ?? no_stop_dca.name) as typeof no_stop_dca;
 
