@@ -30,35 +30,10 @@ export interface PositionRow {
   realized_pnl_pct: string | null;
   reason: string | null;
   force_closed: boolean;
-  regime_at_entry: string;
+  regime_at_entry: string | null;
   features_at_entry: Record<string, unknown> | null;
   expected_move_pct: string | null;
   params_version: number | null;
-}
-
-export interface ReflectionRow {
-  id: string;
-  pair: string;
-  ts: string;
-  summary: string;
-  payload: Record<string, unknown> | null;
-}
-
-export interface TickRow {
-  id: string;
-  pair: string;
-  ts: string;
-  regime: string;
-  action: 'OPEN_LONG' | 'OPEN_SHORT' | 'ADD' | 'CLOSE' | 'HOLD';
-  close: number | null;
-  atr_pct: number | null;
-  adx: number | null;
-  crsi: number | null;
-  confidence: number | null;
-  reason: string | null;
-  position_id: string | null;
-  live_bid: number | null;
-  live_ask: number | null;
 }
 
 export interface ClosedPnlRow {

@@ -9,7 +9,7 @@ import { formatUsd, formatPct, formatPrice } from '@/shared/lib/format';
 
 export type PositionStatusFilter = 'all' | 'active' | 'completed' | 'cancelled';
 
-// Unrealized PnL of an open position marked to the exit price: LONG at bid (sell), SHORT at ask (buy-back).
+// Нереализованный PnL открытой позиции по цене выхода: LONG по бид (продажа), SHORT по аск (откуп).
 function unrealized(
   side: 'LONG' | 'SHORT',
   openedPrice: number,
@@ -34,12 +34,12 @@ export function PositionsTable({ pair, status = 'all' }: { pair: string | null; 
   return (
     <Table>
       <Table.ScrollContainer className="max-h-[28rem]">
-        <Table.Content aria-label="Positions" className="min-w-[40rem]">
+        <Table.Content aria-label="Позиции" className="min-w-[40rem]">
           <Table.Header>
-            <Table.Column isRowHeader>Side</Table.Column>
-            <Table.Column>Status</Table.Column>
-            <Table.Column className="text-right">Size</Table.Column>
-            <Table.Column className="text-right">Avg. entry</Table.Column>
+            <Table.Column isRowHeader>Сторона</Table.Column>
+            <Table.Column>Статус</Table.Column>
+            <Table.Column className="text-right">Объём</Table.Column>
+            <Table.Column className="text-right">Средняя цена входа</Table.Column>
             <Table.Column className="text-right">PnL</Table.Column>
           </Table.Header>
           <Table.Body>
@@ -54,14 +54,14 @@ export function PositionsTable({ pair, status = 'all' }: { pair: string | null; 
                 <Table.Row key={p.id} id={p.id}>
                   <Table.Cell>
                     <Chip color={p.side === 'LONG' ? 'success' : 'danger'} variant="soft" size="sm">
-                      {p.side === 'LONG' ? 'Long' : 'Short'}
+                      {p.side === 'LONG' ? 'Лонг' : 'Шорт'}
                     </Chip>
                   </Table.Cell>
                   <Table.Cell>
                     <div className="flex flex-col items-start gap-0.5">
                       <StatusChip status={p.status} />
                       {p.force_closed && (
-                        <span className="text-xs text-muted">force-closed</span>
+                        <span className="text-xs text-muted">принудительно закрыта</span>
                       )}
                     </div>
                   </Table.Cell>

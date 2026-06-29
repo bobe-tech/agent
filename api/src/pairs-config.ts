@@ -1,20 +1,17 @@
-import config from '../../core/config.json' with { type: 'json' };
-import type { PairCfg } from '../../core/market.d.ts';
+// Делегирует в core/config.ts — единый env-aware источник пар (в тестах TEST-пары, в проде боевые).
+// Сохраняет прежний публичный API api-слоя (listPairs/getPairCfg/isKnownPair).
+import { list_pairs, get_pair_cfg, is_known_pair, type PairCfg } from '../../core/config.js';
 
-interface Config {
-  pairs: Record<string, PairCfg>;
-}
-
-const cfg = config as Config;
+export type { PairCfg };
 
 export function listPairs(): string[] {
-  return Object.keys(cfg.pairs);
+  return list_pairs();
 }
 
 export function getPairCfg(pair: string): PairCfg | null {
-  return cfg.pairs[pair] ?? null;
+  return get_pair_cfg(pair);
 }
 
 export function isKnownPair(pair: string): boolean {
-  return Object.prototype.hasOwnProperty.call(cfg.pairs, pair);
+  return is_known_pair(pair);
 }

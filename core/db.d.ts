@@ -14,3 +14,4 @@ export function query<T = Record<string, unknown>>(
   params?: readonly unknown[],
 ): Promise<QueryResultLike<T>>;
 export function withTransaction<T>(fn: (client: unknown) => Promise<T>): Promise<T>;
+export function transaction<T>(fn: (client: unknown) => Promise<T>): Promise<T>;

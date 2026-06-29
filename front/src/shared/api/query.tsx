@@ -5,10 +5,10 @@ import { ApiError } from './client.js';
 
 function messageFor(error: unknown): string {
   if (error instanceof ApiError) {
-    // 5xx outward — generic text (details are already in server logs); 4xx — the actual backend message.
-    return error.status >= 500 ? 'Server Error' : error.message;
+    // 5xx наружу — общий текст (детали уже в логах сервера); 4xx — фактическое сообщение бэкенда.
+    return error.status >= 500 ? 'Ошибка сервера' : error.message;
   }
-  return 'Network Error';
+  return 'Ошибка сети';
 }
 
 export function QueryProvider({ children }: { children: ReactNode }) {

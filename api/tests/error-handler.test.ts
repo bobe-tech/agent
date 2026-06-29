@@ -21,7 +21,7 @@ describe('error handler (APP_DEBUG=false)', () => {
   });
 
   it('5xx returns a generic message and does not expose internal details', async () => {
-    const res = await app.inject({ method: 'GET', url: '/api/positions?pair=ETH%2FUSDT' });
+    const res = await app.inject({ method: 'GET', url: '/api/positions?pair=TEST%2FUSDT' });
     expect(res.statusCode).toBe(500);
     expect(res.json()).toEqual({ error: 'Internal server error' });
     expect(res.body).not.toContain('secret DB detail');

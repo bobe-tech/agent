@@ -15,7 +15,7 @@ export interface Position {
   realized_pnl_pct: string | null;
   reason: string | null;
   force_closed: boolean;
-  regime_at_entry: string;
+  regime_at_entry: string | null;
   expected_move_pct: string | null;
   params_version: number;
 }

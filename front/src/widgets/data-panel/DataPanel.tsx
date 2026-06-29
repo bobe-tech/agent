@@ -1,38 +1,25 @@
 import { useState } from 'react';
 import { Card, Tabs, Select, ListBox, ScrollShadow } from '@heroui/react';
 import { PositionsTable, type PositionStatusFilter } from '@/widgets/positions-table';
-import { TicksTable } from '@/widgets/ticks-panel';
 import { OrdersTable, type OrderActionFilter } from '@/widgets/orders-table';
-import { ReflectionsList } from '@/widgets/reflections-list';
-import { StrategyDescription } from '@/widgets/strategy-description';
-
-const TICK_ACTIONS = [
-  { value: 'all', label: 'All actions' },
-  { value: 'HOLD', label: 'Hold' },
-  { value: 'OPEN_LONG', label: 'Open long' },
-  { value: 'OPEN_SHORT', label: 'Open short' },
-  { value: 'ADD', label: 'Averaging' },
-  { value: 'CLOSE', label: 'Close' },
-];
 
 const POS_STATUS = [
-  { value: 'all', label: 'All' },
-  { value: 'active', label: 'Active' },
-  { value: 'completed', label: 'Completed' },
-  { value: 'cancelled', label: 'Cancelled' },
+  { value: 'all', label: 'Все' },
+  { value: 'active', label: 'Активные' },
+  { value: 'completed', label: 'Закрытые' },
+  { value: 'cancelled', label: 'Отменённые' },
 ];
 
 const ORDER_ACTIONS = [
-  { value: 'all', label: 'All' },
-  { value: 'open', label: 'Entry' },
-  { value: 'add', label: 'Averaging' },
-  { value: 'close', label: 'Close' },
+  { value: 'all', label: 'Все' },
+  { value: 'open', label: 'Вход' },
+  { value: 'add', label: 'Усреднение' },
+  { value: 'close', label: 'Закрытие' },
 ];
 
 export function DataPanel({ pair }: { pair: string | null }) {
   const [tab, setTab] = useState('positions');
   const [posStatus, setPosStatus] = useState<PositionStatusFilter>('all');
-  const [tickAction, setTickAction] = useState('all');
   const [orderAction, setOrderAction] = useState<OrderActionFilter>('all');
 
   return (
@@ -42,25 +29,13 @@ export function DataPanel({ pair }: { pair: string | null }) {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <ScrollShadow orientation="horizontal" hideScrollBar className="w-fit max-w-full">
               <Tabs.ListContainer className="w-fit">
-                <Tabs.List aria-label="Data">
+                <Tabs.List aria-label="Данные">
                   <Tabs.Tab id="positions" className="whitespace-nowrap">
-                    Positions
+                    Позиции
                     <Tabs.Indicator />
                   </Tabs.Tab>
                   <Tabs.Tab id="orders" className="whitespace-nowrap">
-                    Orders
-                    <Tabs.Indicator />
-                  </Tabs.Tab>
-                  <Tabs.Tab id="ticks" className="whitespace-nowrap">
-                    Activity
-                    <Tabs.Indicator />
-                  </Tabs.Tab>
-                  <Tabs.Tab id="reflections" className="whitespace-nowrap">
-                    Insights
-                    <Tabs.Indicator />
-                  </Tabs.Tab>
-                  <Tabs.Tab id="strategy" className="whitespace-nowrap">
-                    Strategy
+                    Ордера
                     <Tabs.Indicator />
                   </Tabs.Tab>
                 </Tabs.List>
@@ -72,7 +47,6 @@ export function DataPanel({ pair }: { pair: string | null }) {
             {tab === 'orders' && (
               <FilterSelect value={orderAction} onChange={(v) => setOrderAction(v as OrderActionFilter)} options={ORDER_ACTIONS} />
             )}
-            {tab === 'ticks' && <FilterSelect value={tickAction} onChange={setTickAction} options={TICK_ACTIONS} />}
           </div>
         </Card.Header>
         <Card.Content className="min-h-[320px]">
@@ -83,15 +57,6 @@ export function DataPanel({ pair }: { pair: string | null }) {
           </Tabs.Panel>
           <Tabs.Panel id="orders" className="px-0">
             <OrdersTable pair={pair} action={orderAction} />
-          </Tabs.Panel>
-          <Tabs.Panel id="ticks" className="px-0">
-            <TicksTable pair={pair} action={tickAction} />
-          </Tabs.Panel>
-          <Tabs.Panel id="reflections" className="px-0">
-            <ReflectionsList pair={pair} />
-          </Tabs.Panel>
-          <Tabs.Panel id="strategy" className="px-0">
-            <StrategyDescription />
           </Tabs.Panel>
         </Card.Content>
       </Tabs>
@@ -109,7 +74,7 @@ function FilterSelect({
   options: { value: string; label: string }[];
 }) {
   return (
-    <Select value={value} onChange={(v) => v && onChange(v as string)} variant="secondary" aria-label="Filter">
+    <Select value={value} onChange={(v) => v && onChange(v as string)} variant="secondary" aria-label="Фильтр">
       <Select.Trigger className="w-full sm:w-44">
         <Select.Value />
         <Select.Indicator />

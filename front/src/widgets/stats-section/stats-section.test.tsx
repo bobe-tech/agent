@@ -49,7 +49,7 @@ it('switching to "Portfolio stats" triggers the portfolio request', async () => 
     http.get('/api/pnl/portfolio', () => { portfolioCalls++; return HttpResponse.json({ total: emptyPnl, by_pair: [] }); }),
   );
   render(wrap(<Harness pair="ETH/USDT" />));
-  await userEvent.click(screen.getByRole('tab', { name: 'Portfolio stats' }));
+  await userEvent.click(screen.getByRole('tab', { name: 'По портфелю' }));
   await waitFor(() => expect(portfolioCalls).toBeGreaterThan(0));
 });
 
@@ -59,8 +59,8 @@ it('renders 4 summary cards', async () => {
     http.get('/api/pnl/portfolio', () => HttpResponse.json({ total: emptyPnl, by_pair: [] })),
   );
   render(wrap(<Harness pair="ETH/USDT" />));
-  await waitFor(() => expect(screen.getByText('Realized PnL')).toBeInTheDocument());
-  expect(screen.getByText('Unrealized PnL')).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByText('Реализованный PnL')).toBeInTheDocument());
+  expect(screen.getByText('Нереализованный PnL')).toBeInTheDocument();
   expect(screen.getByText('ROI')).toBeInTheDocument();
   expect(screen.getByText('APR')).toBeInTheDocument();
 });

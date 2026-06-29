@@ -1,12 +1,12 @@
 import { Chip } from '@heroui/react';
 
-// Unified status badge for the positions and orders tables.
-// HeroUI "Statuses" pattern: soft variant + semantic color, capitalized label.
-// active = open/in progress (warning), completed = done (success), cancelled = cancelled (danger).
+// Единый бейдж статуса для таблиц позиций и ордеров.
+// Паттерн HeroUI "Statuses": вариант soft + семантический цвет, подпись с заглавной буквы.
+// active = открыта/в процессе (warning), completed = завершена (success), cancelled = отменена (danger).
 const STATUS_CHIP: Record<'active' | 'completed' | 'cancelled', { label: string; color: 'warning' | 'success' | 'danger' }> = {
-  active: { label: 'Active', color: 'warning' },
-  completed: { label: 'Completed', color: 'success' },
-  cancelled: { label: 'Cancelled', color: 'danger' },
+  active: { label: 'Активна', color: 'warning' },
+  completed: { label: 'Закрыта', color: 'success' },
+  cancelled: { label: 'Отменена', color: 'danger' },
 };
 
 export function StatusChip({ status }: { status: 'active' | 'completed' | 'cancelled' }) {

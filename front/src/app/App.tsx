@@ -3,7 +3,6 @@ import { Link as RouterLink, Route, Routes } from 'react-router-dom';
 import { siX, siTelegram, siYoutube, siMedium, siTiktok, siReddit } from 'simple-icons';
 import { AppProviders } from './providers.js';
 import { DashboardPage } from '@/pages/dashboard';
-import { PromptsPage } from '@/pages/prompts';
 import { NotFoundPage } from '@/pages/not-found';
 import { PairSelector } from '@/features/select-pair';
 import { PriceTicker } from '@/widgets/price-ticker';
@@ -17,7 +16,7 @@ function Header() {
       className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80"
     >
       <div className="mx-auto flex h-14 w-full max-w-screen-xl items-center gap-3 px-4">
-        {/* Logo — a link to the home page, followed by the pair selector and price. */}
+        {/* Логотип — ссылка на главную, далее селектор пары и цена. */}
         <RouterLink to="/" aria-label="BoBe App" className="shrink-0">
           <img src="/logo.png" alt="BoBe Agent" className="size-8" />
         </RouterLink>
@@ -28,7 +27,7 @@ function Header() {
   );
 }
 
-// Envelope (filled, 24×24) styled consistently with the Simple Icons brand icons — email has no brand icon.
+// Конверт (заливка, 24×24) в едином стиле с брендовыми иконками Simple Icons — у email нет брендовой иконки.
 const MAIL_PATH =
   'M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z';
 
@@ -57,8 +56,8 @@ function Footer() {
               aria-label={s.label}
               className="text-muted transition-colors hover:text-foreground"
             >
-              {/* X (Twitter) fills the entire viewBox to the corners and looks optically larger than the rest —
-                  we compensate with a slight scale-down so all icons appear the same size */}
+              {/* X (Twitter) заполняет весь viewBox до углов и выглядит оптически крупнее остальных —
+                  компенсируем небольшим уменьшением, чтобы все иконки казались одного размера */}
               <svg
                 role="img"
                 viewBox="0 0 24 24"
@@ -90,7 +89,6 @@ export function App() {
         <main className="mx-auto w-full max-w-screen-xl flex-1 px-4 py-6" data-testid="app-main">
           <Routes>
             <Route path="/" element={<DashboardPage />} />
-            <Route path="/prompts" element={<PromptsPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </main>

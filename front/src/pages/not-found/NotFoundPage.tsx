@@ -8,17 +8,17 @@ export function NotFoundPage() {
       className="flex min-h-[50vh] flex-col items-center justify-center gap-4 text-center"
       data-testid="not-found-root"
     >
-      {/* Decorative "404" — h1 visual scale, aria-hidden so the only heading is the real <h1> below.
-          HeroUI typography classes on native tags, since Typography's render prop can't swap the element. */}
+      {/* Декоративный "404" — визуальный масштаб h1, aria-hidden, чтобы единственным заголовком был настоящий <h1> ниже.
+          Классы типографики HeroUI на нативных тегах, так как render-проп Typography не может заменить элемент. */}
       <div aria-hidden className="typography typography--h1 text-muted">
         404
       </div>
-      <h1 className="typography typography--h4">Page not found</h1>
+      <h1 className="typography typography--h4">Страница не найдена</h1>
       <Typography.Paragraph color="muted" className="max-w-md">
-        The page you’re looking for doesn’t exist or has been moved.
+        Запрашиваемая страница не существует или была перемещена.
       </Typography.Paragraph>
       <Button variant="secondary" onPress={() => navigate('/')}>
-        Back to dashboard
+        Вернуться на дашборд
       </Button>
     </div>
   );

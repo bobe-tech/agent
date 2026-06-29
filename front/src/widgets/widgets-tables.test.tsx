@@ -4,8 +4,6 @@ import { http, HttpResponse } from 'msw';
 import { type ReactNode } from 'react';
 import { server } from '@/test/msw';
 import { PositionsTable } from './positions-table/index.js';
-import { ReflectionsList } from './reflections-list/index.js';
-import { TicksTable } from './ticks-panel/index.js';
 import { OrdersTable } from './orders-table/index.js';
 
 function wrap(ui: ReactNode) {
@@ -30,13 +28,13 @@ const priceHandler = http.get('/api/market/:p/price', () =>
 it('PositionsTable renders a position with a side badge', async () => {
   server.use(http.get('/api/positions', () => HttpResponse.json({ positions: [ethPosition] })), priceHandler);
   render(wrap(<PositionsTable pair="ETH/USDT" status="all" />));
-  await waitFor(() => expect(screen.getByText('Long')).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText('Лонг')).toBeInTheDocument());
 });
 
 it('PositionsTable filters by status (completed will not show active)', async () => {
   server.use(http.get('/api/positions', () => HttpResponse.json({ positions: [ethPosition] })), priceHandler);
   render(wrap(<PositionsTable pair="ETH/USDT" status="completed" />));
-  await waitFor(() => expect(screen.getByText('No records found')).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText('Нет данных')).toBeInTheDocument());
 });
 
 it('PositionsTable marks LONG at bid and SHORT at ask', async () => {
@@ -59,28 +57,6 @@ it('PositionsTable marks LONG at bid and SHORT at ask', async () => {
   // A swapped bid/ask would flip one row to −10%, failing the length-2 assertions below.
   await waitFor(() => expect(screen.getAllByText('+$10.00')).toHaveLength(2));
   expect(screen.getAllByText('(+10.00%)')).toHaveLength(2);
-});
-
-it('ReflectionsList shows summary from reflection_log', async () => {
-  server.use(
-    http.get('/api/reflections', () =>
-      HttpResponse.json({ reflections: [{ id: '1', pair: 'ETH/USDT', ts: '2026-06-19T10:00:00Z', summary: 'recommendation to reduce risk', payload: null }] }),
-    ),
-  );
-  render(wrap(<ReflectionsList pair="ETH/USDT" />));
-  await waitFor(() => expect(screen.getByText('recommendation to reduce risk')).toBeInTheDocument());
-});
-
-it('TicksTable requests ticks with the passed action', async () => {
-  const seen: string[] = [];
-  server.use(
-    http.get('/api/ticks', ({ request }) => {
-      seen.push(new URL(request.url).searchParams.get('action') ?? '');
-      return HttpResponse.json({ ticks: [] });
-    }),
-  );
-  render(wrap(<TicksTable pair="ETH/USDT" action="HOLD" />));
-  await waitFor(() => expect(seen).toContain('HOLD'));
 });
 
 const openOrder = {
@@ -117,21 +93,21 @@ const addOrder = {
 it('OrdersTable renders an order with the Entry badge and amount', async () => {
   server.use(http.get('/api/orders', () => HttpResponse.json({ orders: [openOrder] })));
   render(wrap(<OrdersTable pair="ETH/USDT" action="all" />));
-  await waitFor(() => expect(screen.getByText('Entry')).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText('Вход')).toBeInTheDocument());
   await waitFor(() => expect(screen.getByText('$20.10')).toBeInTheDocument());
 });
 
 it('OrdersTable filters by action on the client (add will not show open)', async () => {
   server.use(http.get('/api/orders', () => HttpResponse.json({ orders: [openOrder] })));
   render(wrap(<OrdersTable pair="ETH/USDT" action="add" />));
-  await waitFor(() => expect(screen.getByText('No records found')).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText('Нет данных')).toBeInTheDocument());
 });
 
 it('OrdersTable shows both orders when action=all', async () => {
   server.use(http.get('/api/orders', () => HttpResponse.json({ orders: [openOrder, addOrder] })));
   render(wrap(<OrdersTable pair="ETH/USDT" action="all" />));
-  await waitFor(() => expect(screen.getByText('Entry')).toBeInTheDocument());
-  await waitFor(() => expect(screen.getByText('Averaging')).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText('Вход')).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText('Усреднение')).toBeInTheDocument());
 });
 
 it('OrdersTable shows a BscScan link when tx_id is present', async () => {

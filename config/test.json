@@ -1,0 +1,13 @@
+{
+  "quote_token": { "symbol": "USDT", "address": "0x55d398326f99059fF775485246999027B3197955", "decimals": 18 },
+  "pairs": {
+    "TEST/USDT": {
+      "base": "TEST", "quote": "USDT", "symbol": "TESTUSDT",
+      "token": "0x0000000000000000000000000000000000000001", "decimals": 18
+    },
+    "TEST2/USDT": {
+      "base": "TEST2", "quote": "USDT", "symbol": "TEST2USDT",
+      "token": "0x0000000000000000000000000000000000000002", "decimals": 18
+    }
+  }
+}

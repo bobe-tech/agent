@@ -20,19 +20,20 @@ describe('pairs & params routes', () => {
       const res = await app.inject({ method: 'GET', url: '/api/pairs' });
       expect(res.statusCode).toBe(200);
       const body = res.json() as { pairs: { pair: string; active_version: number | null }[] };
-      // ETH/USDT is configured in config.json and seeded by migrations — the active version must be a number.
-      const eth = body.pairs.find((p) => p.pair === 'ETH/USDT');
-      expect(eth).toBeDefined();
-      expect(typeof eth?.active_version).toBe('number');
+      // TEST/USDT is configured in config/test.json and its active params are committed by the test
+      // globalSetup (api/tests/global-setup.ts) — the active version must be a number.
+      const test_pair = body.pairs.find((p) => p.pair === 'TEST/USDT');
+      expect(test_pair).toBeDefined();
+      expect(typeof test_pair?.active_version).toBe('number');
     });
   });
 
   it('GET /api/params/:pair returns the active config', async () => {
     await withTestTx(async () => {
-      const res = await app.inject({ method: 'GET', url: '/api/params/ETH%2FUSDT' });
+      const res = await app.inject({ method: 'GET', url: '/api/params/TEST%2FUSDT' });
       expect(res.statusCode).toBe(200);
       const body = res.json() as { pair: string; config: Record<string, unknown> };
-      expect(body.pair).toBe('ETH/USDT');
+      expect(body.pair).toBe('TEST/USDT');
       expect(body.config).toBeTypeOf('object');
     });
   });

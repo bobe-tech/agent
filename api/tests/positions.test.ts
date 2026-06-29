@@ -29,15 +29,15 @@ describe('GET /api/positions', () => {
 
   it('returns the pair positions with string money fields', async () => {
     await withTestTx(async () => {
-      await seedOpenPosition('ETH/USDT');
-      const res = await app.inject({ method: 'GET', url: '/api/positions?pair=ETH%2FUSDT' });
+      await seedOpenPosition('TEST/USDT');
+      const res = await app.inject({ method: 'GET', url: '/api/positions?pair=TEST%2FUSDT' });
       expect(res.statusCode).toBe(200);
       const body = res.json() as {
         positions: Array<{ pair: string; status: string; opened_amount: string; opened_price: string }>;
       };
       expect(body.positions.length).toBeGreaterThanOrEqual(1);
       const p = body.positions[0]!;
-      expect(p.pair).toBe('ETH/USDT');
+      expect(p.pair).toBe('TEST/USDT');
       expect(p.status).toBe('active');
       expect(typeof p.opened_amount).toBe('string'); // NUMERIC is returned as a string
       expect(typeof p.opened_price).toBe('string');
@@ -46,8 +46,8 @@ describe('GET /api/positions', () => {
 
   it('filter status=completed does not return an active position', async () => {
     await withTestTx(async () => {
-      await seedOpenPosition('ETH/USDT');
-      const res = await app.inject({ method: 'GET', url: '/api/positions?pair=ETH%2FUSDT&status=completed' });
+      await seedOpenPosition('TEST/USDT');
+      const res = await app.inject({ method: 'GET', url: '/api/positions?pair=TEST%2FUSDT&status=completed' });
       expect(res.statusCode).toBe(200);
       const body = res.json() as { positions: unknown[] };
       expect(body.positions).toHaveLength(0);

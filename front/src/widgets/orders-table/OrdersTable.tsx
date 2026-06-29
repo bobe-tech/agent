@@ -7,11 +7,11 @@ import { formatPrice, formatUsd, formatDateTime } from '@/shared/lib/format';
 
 export type OrderActionFilter = 'all' | 'open' | 'add' | 'close';
 
-// Order type — a neutral unified badge (distinguished by text, not color).
+// Тип ордера — нейтральный единый бейдж (различается текстом, а не цветом).
 const ACTION_LABEL: Record<'open' | 'add' | 'close', string> = {
-  open: 'Entry',
-  add: 'Averaging',
-  close: 'Close',
+  open: 'Вход',
+  add: 'Усреднение',
+  close: 'Закрытие',
 };
 
 function actionChip(action: 'open' | 'add' | 'close') {
@@ -30,19 +30,19 @@ export function OrdersTable({ pair, action = 'all' }: { pair: string | null; act
   return (
     <Table>
       <Table.ScrollContainer className="max-h-[28rem]">
-        <Table.Content aria-label="Orders" className="min-w-[44rem]">
+        <Table.Content aria-label="Ордера" className="min-w-[44rem]">
           <Table.Header>
-            <Table.Column isRowHeader>Type</Table.Column>
-            <Table.Column>Status</Table.Column>
-            <Table.Column className="text-right">Size</Table.Column>
-            <Table.Column className="text-right">Amount (USDT)</Table.Column>
-            <Table.Column className="text-right">Price</Table.Column>
-            <Table.Column className="text-right">Time</Table.Column>
+            <Table.Column isRowHeader>Тип</Table.Column>
+            <Table.Column>Статус</Table.Column>
+            <Table.Column className="text-right">Объём</Table.Column>
+            <Table.Column className="text-right">Сумма (USDT)</Table.Column>
+            <Table.Column className="text-right">Цена</Table.Column>
+            <Table.Column className="text-right">Время</Table.Column>
             <Table.Column className="text-right">Tx</Table.Column>
           </Table.Header>
           <Table.Body>
             {rows.map((o) => {
-              // Show executed values; if absent, fall back to the plan (start_*)
+              // Показываем исполненные значения; если их нет — берём плановые (start_*)
               const size = o.comp_size != null && Number(o.comp_size) !== 0
                 ? o.comp_size
                 : o.start_size;

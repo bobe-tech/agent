@@ -55,7 +55,7 @@ describe('GET /api/orders', () => {
 
   it('returns the position orders with string money fields', async () => {
     await withTestTx(async () => {
-      const position_id = await seedPositionWithOrders('ETH/USDT');
+      const position_id = await seedPositionWithOrders('TEST/USDT');
       const res = await app.inject({
         method: 'GET',
         url: `/api/orders?position_id=${position_id}`,
@@ -73,7 +73,7 @@ describe('GET /api/orders', () => {
       };
       expect(body.orders).toHaveLength(2);
       const o = body.orders[0]!;
-      expect(o.pair).toBe('ETH/USDT');
+      expect(o.pair).toBe('TEST/USDT');
       expect(o.position_id).toBe(position_id);
       expect(typeof o.id).toBe('string'); // BIGINT → string
       expect(typeof o.start_amount).toBe('string'); // NUMERIC → string
@@ -81,23 +81,24 @@ describe('GET /api/orders', () => {
     });
   });
 
-  it('filter pair=XRP/USDT does not return ETH/USDT orders', async () => {
+  it('filter pair=TEST2/USDT does not return TEST/USDT orders', async () => {
     await withTestTx(async () => {
-      await seedPositionWithOrders('ETH/USDT');
+      // Сеем ордера только для TEST/USDT; фильтр по второй известной паре TEST2/USDT (без своих ордеров).
+      await seedPositionWithOrders('TEST/USDT');
       const res = await app.inject({
         method: 'GET',
-        url: '/api/orders?pair=XRP%2FUSDT',
+        url: '/api/orders?pair=TEST2%2FUSDT',
       });
       expect(res.statusCode).toBe(200);
       const body = res.json() as { orders: unknown[] };
-      // There must be no ETH orders in the results of the XRP filter
+      // В результатах фильтра по TEST2/USDT не должно быть ордеров TEST/USDT
       expect(body.orders).toHaveLength(0);
     });
   });
 
   it('filter status=completed returns only completed orders', async () => {
     await withTestTx(async () => {
-      const position_id = await seedPositionWithOrders('ETH/USDT');
+      const position_id = await seedPositionWithOrders('TEST/USDT');
       const res = await app.inject({
         method: 'GET',
         url: `/api/orders?position_id=${position_id}&status=completed`,
@@ -111,7 +112,7 @@ describe('GET /api/orders', () => {
 
   it('money is returned as strings (not numbers)', async () => {
     await withTestTx(async () => {
-      const position_id = await seedPositionWithOrders('ETH/USDT');
+      const position_id = await seedPositionWithOrders('TEST/USDT');
       const res = await app.inject({
         method: 'GET',
         url: `/api/orders?position_id=${position_id}&status=completed`,

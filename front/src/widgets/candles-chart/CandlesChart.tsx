@@ -96,9 +96,9 @@ export function CandlesChart({ pair }: { pair: string | null }) {
         lineWidth: 1,
         lineStyle: LineStyle.Dashed,
         axisLabelVisible: true,
-        // Side label (LONG/SHORT) on the entry line — built-in lightweight-charts mechanism;
-        // the line color (green/red) already conveys meaning, the text improves readability.
-        title: l.side,
+        // Подпись стороны (Лонг/Шорт) на линии входа — встроенный механизм lightweight-charts;
+        // цвет линии (зелёный/красный) уже передаёт смысл, текст улучшает читаемость.
+        title: l.side === 'LONG' ? 'Лонг' : 'Шорт',
       }),
     );
   }, [posData]);

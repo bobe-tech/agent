@@ -70,18 +70,6 @@ const orderRow = z
   })
   .passthrough();
 
-const tickRow = z
-  .object({
-    id: z.string(),
-    pair: z.string(),
-    action: z.enum(['OPEN_LONG', 'OPEN_SHORT', 'ADD', 'CLOSE', 'HOLD']),
-  })
-  .passthrough();
-
-const reflectionRow = z
-  .object({ id: z.string(), pair: z.string(), summary: z.string() })
-  .passthrough();
-
 const candle = z
   .object({ time: z.number(), open: z.number(), high: z.number(), low: z.number(), close: z.number() })
   .passthrough();
@@ -92,11 +80,8 @@ export const responseSchemas = {
   params: z.object({ version: z.number(), pair: z.string(), is_active: z.boolean(), config: z.record(z.unknown()) }).passthrough(),
   positions: z.object({ positions: z.array(positionRow) }).passthrough(),
   orders: z.object({ orders: z.array(orderRow) }).passthrough(),
-  ticks: z.object({ ticks: z.array(tickRow) }).passthrough(),
-  reflections: z.object({ reflections: z.array(reflectionRow) }).passthrough(),
   pnl: pnlSummary,
   portfolio: z.object({ total: pnlSummary, by_pair: z.array(pnlSummary.and(z.object({ pair: z.string() }))) }).passthrough(),
   candles: z.object({ pair: z.string(), tf: z.string(), candles: z.array(candle) }).passthrough(),
   price: z.object({ pair: z.string(), bid: z.number(), ask: z.number(), mid: z.number(), ts: z.number() }).passthrough(),
-  doc: z.object({ name: z.string(), content: z.string() }).passthrough(),
 } as const;

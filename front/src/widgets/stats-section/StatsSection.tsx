@@ -9,38 +9,47 @@ import { StatCard, type StatCardProps, type Trend } from './StatCard.js';
 const trendOf = (v: number | null | undefined): Trend => (v == null || v === 0 ? 'neutral' : v > 0 ? 'up' : 'down');
 const usdBadge = (v: number | null | undefined): string | undefined => (v == null ? undefined : formatUsd(v));
 
-// 4 widgets from the PnL summary. Unified look: main value in %, badge shows the amount in USDT (where applicable).
+// Склонение слова «день» по числу: 1 день / 2 дня / 5 дней.
+function pluralDays(n: number): string {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return 'день';
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'дня';
+  return 'дней';
+}
+
+// 4 виджета из PnL-сводки. Единый вид: основное значение в %, бейдж — сумма в USDT (где применимо).
 function buildCards(s: PnlSummary | undefined): Omit<StatCardProps, 'loading' | 'error'>[] {
   return [
     {
-      title: 'Realized PnL',
+      title: 'Реализованный PnL',
       value: formatPct(s?.realized_pct),
       badge: usdBadge(s?.realized_usd),
       trend: trendOf(s?.realized_pct),
-      hint: 'Closed positions',
+      hint: 'Закрытые позиции',
     },
     {
-      title: 'Unrealized PnL',
+      title: 'Нереализованный PnL',
       value: formatPct(s?.unrealized_pct),
       badge: usdBadge(s?.unrealized_usd),
       trend: trendOf(s?.unrealized_pct),
-      hint: 'Open positions',
+      hint: 'Открытые позиции',
     },
     {
       title: 'ROI',
       value: formatPct(s?.roi_pct),
       badge: usdBadge(s?.total_usd),
       trend: trendOf(s?.roi_pct),
-      hint: `On capital ${formatUsd(s?.base_usd)}`,
+      hint: `На капитал ${formatUsd(s?.base_usd)}`,
     },
     {
       title: 'APR',
-      // no data for the annual projection → show 0%, like ROI (not a dash)
+      // нет данных для годовой проекции → показываем 0%, как ROI (не прочерк)
       value: formatPct(s?.apr_pct ?? 0),
       trend: trendOf(s?.apr_pct),
       hint: (() => {
         const d = Math.round(s?.days_active ?? 0);
-        return `Over ${d} ${d === 1 ? 'day' : 'days'}`;
+        return `За ${d} ${pluralDays(d)}`;
       })(),
     },
   ];
@@ -65,13 +74,13 @@ export function StatsSection() {
         {/* w-fit — tabs sized to content, aligned left rather than spanning the full container width */}
         <ScrollShadow orientation="horizontal" hideScrollBar className="w-fit max-w-full">
           <Tabs.ListContainer className="w-fit">
-            <Tabs.List aria-label="Statistics mode">
+            <Tabs.List aria-label="Режим статистики">
               <Tabs.Tab id="pair" className="whitespace-nowrap">
-                Pair stats
+                По паре
                 <Tabs.Indicator />
               </Tabs.Tab>
               <Tabs.Tab id="portfolio" className="whitespace-nowrap">
-                Portfolio stats
+                По портфелю
                 <Tabs.Indicator />
               </Tabs.Tab>
             </Tabs.List>

@@ -16,8 +16,8 @@ it('PriceTicker shows the pair bid and ask', async () => {
   render(wrap(<PriceTicker pair="ETH/USDT" />));
   expect(await screen.findByText(/2,499/)).toBeInTheDocument();
   expect(await screen.findByText(/2,501/)).toBeInTheDocument();
-  expect(screen.getByText('Bid')).toBeInTheDocument();
-  expect(screen.getByText('Ask')).toBeInTheDocument();
+  expect(screen.getByText('Бид')).toBeInTheDocument();
+  expect(screen.getByText('Аск')).toBeInTheDocument();
 });
 
 it('StatCard renders value and badge', () => {

@@ -31,9 +31,9 @@ describe('PnL routes', () => {
 
   it('GET /api/pnl?pair= aggregates realized for the pair', async () => {
     await withTestTx(async () => {
-      await seedClosed('ETH/USDT', 5, 2);
-      await seedClosed('ETH/USDT', -2, -1);
-      const res = await app.inject({ method: 'GET', url: '/api/pnl?pair=ETH%2FUSDT' });
+      await seedClosed('TEST/USDT', 5, 2);
+      await seedClosed('TEST/USDT', -2, -1);
+      const res = await app.inject({ method: 'GET', url: '/api/pnl?pair=TEST%2FUSDT' });
       expect(res.statusCode).toBe(200);
       const body = res.json() as { realized_usd: number; closed_count: number; win_rate: number };
       expect(body.realized_usd).toBeCloseTo(3, 6);
@@ -45,9 +45,9 @@ describe('PnL routes', () => {
   it('GET /api/pnl/portfolio returns the summary and the per-pair breakdown', async () => {
     await withTestTx(async () => {
       // by_pair includes ALL configured pairs from config (listPairs()), not only those that have trades.
-      // ETH/USDT — we seed 2 trades; XRP/USDT — the pair is in config but has no trades → realized_usd===0.
-      await seedClosed('ETH/USDT', 5, 2);
-      await seedClosed('ETH/USDT', 4, 3);
+      // TEST/USDT — we seed 2 trades; TEST2/USDT — the pair is in config but has no trades → realized_usd===0.
+      await seedClosed('TEST/USDT', 5, 2);
+      await seedClosed('TEST/USDT', 4, 3);
       const res = await app.inject({ method: 'GET', url: '/api/pnl/portfolio' });
       expect(res.statusCode).toBe(200);
       const body = res.json() as {
@@ -55,12 +55,12 @@ describe('PnL routes', () => {
         by_pair: Array<{ pair: string; realized_usd: number }>;
       };
       expect(body.total.realized_usd).toBeGreaterThanOrEqual(9);
-      // ETH/USDT: actual seeded PnL
-      expect(body.by_pair.find((p) => p.pair === 'ETH/USDT')?.realized_usd).toBeGreaterThan(0);
-      // XRP/USDT: always present (pair is in config), no trades → zero PnL
-      const xrp = body.by_pair.find((p) => p.pair === 'XRP/USDT');
-      expect(xrp).toBeDefined();
-      expect(xrp?.realized_usd).toBe(0);
+      // TEST/USDT: actual seeded PnL
+      expect(body.by_pair.find((p) => p.pair === 'TEST/USDT')?.realized_usd).toBeGreaterThan(0);
+      // TEST2/USDT: always present (pair is in config), no trades → zero PnL
+      const second = body.by_pair.find((p) => p.pair === 'TEST2/USDT');
+      expect(second).toBeDefined();
+      expect(second?.realized_usd).toBe(0);
     });
   });
 

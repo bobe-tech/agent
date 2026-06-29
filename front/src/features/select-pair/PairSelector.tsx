@@ -8,7 +8,7 @@ export function PairSelector() {
   const { selectedPair, setSelectedPair } = useDashboardState();
   const pairs = data?.pairs ?? [];
 
-  // Auto-select the first pair once the list has loaded and no pair is selected yet.
+  // Автовыбор первой пары после загрузки списка, если пара ещё не выбрана.
   useEffect(() => {
     if (!selectedPair && pairs.length > 0) setSelectedPair(pairs[0]!.pair);
   }, [selectedPair, pairs, setSelectedPair]);
@@ -19,7 +19,7 @@ export function PairSelector() {
     <Select
       value={selectedPair}
       onChange={(v) => v && setSelectedPair(v as string)}
-      aria-label="Trading pair"
+      aria-label="Торговая пара"
     >
       <Select.Trigger className="w-40" data-testid="pair-selector">
         <Select.Value />

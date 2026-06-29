@@ -12,11 +12,8 @@ import { registerMarketRoutes } from './routes/market.js';
 import { registerPairsRoutes } from './routes/pairs.js';
 import { registerParamsRoutes } from './routes/params.js';
 import { registerPositionsRoutes } from './routes/positions.js';
-import { registerTicksRoutes } from './routes/ticks.js';
-import { registerReflectionsRoutes } from './routes/reflections.js';
 import { registerPnlRoutes } from './routes/pnl.js';
 import { registerOrdersRoutes } from './routes/orders.js';
-import { registerDocsRoutes } from './routes/docs.js';
 
 // Builds a Fastify instance with all routes. Used by the entry point and by tests (.inject()).
 export function buildServer(): FastifyInstance {
@@ -50,10 +47,7 @@ export function buildServer(): FastifyInstance {
   app.register(registerPairsRoutes);
   app.register(registerParamsRoutes);
   app.register(registerPositionsRoutes);
-  app.register(registerTicksRoutes);
-  app.register(registerReflectionsRoutes);
   app.register(registerPnlRoutes);
   app.register(registerOrdersRoutes);
-  app.register(registerDocsRoutes);
   return app;
 }

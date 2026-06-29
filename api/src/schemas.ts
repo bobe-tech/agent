@@ -16,25 +16,6 @@ export const positionsQuerySchema = z.object({
 
 export type PositionsQuery = z.infer<typeof positionsQuerySchema>;
 
-export const TICK_ACTIONS = ['OPEN_LONG', 'OPEN_SHORT', 'ADD', 'CLOSE', 'HOLD', 'all'] as const;
-
-export const ticksQuerySchema = z.object({
-  pair: z.string().optional(),
-  action: z.enum(TICK_ACTIONS).default('all'),
-  from: z.string().datetime().optional(),
-  to: z.string().datetime().optional(),
-  limit: z.coerce.number().int().min(1).max(500).default(100),
-});
-
-export type TicksQuery = z.infer<typeof ticksQuerySchema>;
-
-export const reflectionsQuerySchema = z.object({
-  pair: z.string().optional(),
-  limit: z.coerce.number().int().min(1).max(200).default(50),
-});
-
-export type ReflectionsQuery = z.infer<typeof reflectionsQuerySchema>;
-
 export const pnlQuerySchema = z.object({
   pair: z.string().optional(),
 });

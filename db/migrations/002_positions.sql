@@ -1,4 +1,4 @@
--- 002_positions — trading positions (aggregate of fills from orders). One active LONG and one active SHORT per pair.
+-- 002_positions — торговые позиции (агрегат филов из orders). Одна active LONG и одна active SHORT на пару.
 CREATE TABLE positions (
     id                BIGINT GENERATED ALWAYS AS IDENTITY (START WITH 1001) PRIMARY KEY,
     created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -16,33 +16,35 @@ CREATE TABLE positions (
     realized_pnl_pct  numeric(12,6),
     reason            TEXT,
     force_closed      BOOLEAN NOT NULL DEFAULT FALSE,
-    regime_at_entry   varchar(12) NOT NULL,
-    features_at_entry JSONB NOT NULL,
+    regime_at_entry   varchar(12),
+    features_at_entry JSONB,
     expected_move_pct numeric(12,6),
-    params_version    INTEGER NOT NULL REFERENCES params(version)
+    params_version    INTEGER NOT NULL REFERENCES params(version),
+    error             BOOLEAN NOT NULL DEFAULT FALSE
 );
 CREATE UNIQUE INDEX positions_one_active_per_side ON positions (pair, side) WHERE status='active';
 CREATE INDEX positions_pair_status ON positions (pair, status);
 CREATE INDEX positions_status_at ON positions (status_at);
 
-COMMENT ON TABLE positions IS 'Trading positions (aggregate of fills from orders). One active LONG and one active SHORT per pair.';
-COMMENT ON COLUMN positions.id IS 'The position identifier.';
-COMMENT ON COLUMN positions.created_at IS 'The position open time (the first order).';
-COMMENT ON COLUMN positions.pair IS 'The trading pair, e.g. ETH/USDT.';
-COMMENT ON COLUMN positions.side IS 'The direction: LONG/SHORT (currently we trade LONG only).';
-COMMENT ON COLUMN positions.status IS 'active (open) / completed (fully closed) / cancelled (cancelled/error).';
-COMMENT ON COLUMN positions.status_at IS 'The time of the last status change (for closed = the close time).';
-COMMENT ON COLUMN positions.opened_size IS 'Total base coin at entry = SUM(comp_size) over open+add completed.';
-COMMENT ON COLUMN positions.opened_amount IS 'Total USDT invested = SUM(comp_amount) over open+add completed.';
-COMMENT ON COLUMN positions.opened_price IS 'The average entry price = opened_amount/opened_size.';
-COMMENT ON COLUMN positions.closed_size IS 'Base coin at close = SUM(comp_size) over close completed.';
-COMMENT ON COLUMN positions.closed_amount IS 'The USDT flow of the close = SUM(comp_amount) over close completed.';
-COMMENT ON COLUMN positions.closed_price IS 'The average close price = closed_amount/closed_size.';
-COMMENT ON COLUMN positions.realized_pnl_usd IS 'Realized PnL, USDT (cost-basis on the sold share: closed_amount - opened_amount*(closed_size/opened_size); on a full close = closed_amount-opened_amount). SHORT is not supported → NULL.';
-COMMENT ON COLUMN positions.realized_pnl_pct IS 'Realized PnL, % of the cost basis of the sold share (opened_amount*closed_size/opened_size).';
-COMMENT ON COLUMN positions.reason IS 'The reason for the close/a note (free text).';
-COMMENT ON COLUMN positions.force_closed IS 'A forced/anomalous close (hackathon finish/liquidation).';
-COMMENT ON COLUMN positions.regime_at_entry IS 'The market regime at entry (for reflection).';
-COMMENT ON COLUMN positions.features_at_entry IS 'A snapshot of indicators at entry (self-learning).';
-COMMENT ON COLUMN positions.expected_move_pct IS 'The computed take-profit at entry (tp_mult*hv), %.';
-COMMENT ON COLUMN positions.params_version IS 'The active parameter version at entry.';
+COMMENT ON TABLE positions IS 'Торговые позиции (агрегат филов из orders). Одна active LONG и одна active SHORT на пару.';
+COMMENT ON COLUMN positions.id IS 'Идентификатор позиции.';
+COMMENT ON COLUMN positions.created_at IS 'Время открытия позиции (первый ордер).';
+COMMENT ON COLUMN positions.pair IS 'Торговая пара, напр. ETH/USDT.';
+COMMENT ON COLUMN positions.side IS 'Направление: LONG/SHORT (сейчас торгуем только LONG).';
+COMMENT ON COLUMN positions.status IS 'active (открыта) / completed (закрыта полностью) / cancelled (отменена/ошибка).';
+COMMENT ON COLUMN positions.status_at IS 'Время последней смены статуса (для closed = время закрытия).';
+COMMENT ON COLUMN positions.opened_size IS 'Суммарно базовой монеты на входе = SUM(comp_size) по open+add completed.';
+COMMENT ON COLUMN positions.opened_amount IS 'Суммарно USDT вложено = SUM(comp_amount) по open+add completed.';
+COMMENT ON COLUMN positions.opened_price IS 'Средняя цена входа = opened_amount/opened_size.';
+COMMENT ON COLUMN positions.closed_size IS 'Базовой монеты на закрытии = SUM(comp_size) по close completed.';
+COMMENT ON COLUMN positions.closed_amount IS 'USDT-поток закрытия = SUM(comp_amount) по close completed.';
+COMMENT ON COLUMN positions.closed_price IS 'Средняя цена закрытия = closed_amount/closed_size.';
+COMMENT ON COLUMN positions.realized_pnl_usd IS 'Реализованный PnL, USDT (формула цен; для LONG = closed_amount-opened_amount).';
+COMMENT ON COLUMN positions.realized_pnl_pct IS 'Реализованный PnL, % от opened_amount.';
+COMMENT ON COLUMN positions.reason IS 'Причина закрытия/заметка (свободный текст).';
+COMMENT ON COLUMN positions.force_closed IS 'Принудительное/аномальное закрытие (финиш хакатона/ликвидация).';
+COMMENT ON COLUMN positions.regime_at_entry IS 'Реликт эпохи ИИ: режим рынка на входе. Алготрейдингом не заполняется (NULL).';
+COMMENT ON COLUMN positions.features_at_entry IS 'Реликт эпохи ИИ: снимок индикаторов на входе. Алготрейдингом не заполняется (NULL).';
+COMMENT ON COLUMN positions.expected_move_pct IS 'Расчётный тейк-профит на входе (tp_mult*hv), %.';
+COMMENT ON COLUMN positions.params_version IS 'Версия активных параметров на входе.';
+COMMENT ON COLUMN positions.error IS 'Позиция в ошибке (на паузе для ручного разбора): свод сумм свопа не удалось получить из блокчейна. Остаётся active, но агент её не ведёт.';

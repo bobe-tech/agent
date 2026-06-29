@@ -7,28 +7,33 @@ export interface Quote {
   ts: number;
 }
 
-// Latest quote for one pair (freshest ts). bid/ask/mid are ::float8 (numbers); ts is BIGINT (pg returns it as
-// a string, so the row type reflects that and we coerce with Number()). null if none.
+// Источник twak удалён, поэтому отдельной таблицы котировок больше нет: при paper-trading
+// «живая цена» = последний close часовой свечи (таблица candles, tf='1h'). bid=ask=mid=close,
+// ts = время свечи. Сигнатуры функций сохранены — меняется только источник данных.
+
+// Последняя цена по одной паре: close свежайшей часовой свечи. close — NUMERIC, проецируем в float8
+// (число); ts — BIGINT (pg отдаёт строкой, приводим Number()). null, если свечей нет.
 export async function getLatestQuote(pair: string): Promise<Quote | null> {
-  const { rows } = await query<{ bid: number; ask: number; mid: number; ts: string }>(
-    `SELECT bid::float8 AS bid, ask::float8 AS ask, mid::float8 AS mid, ts
-       FROM quotes WHERE pair = $1 ORDER BY ts DESC LIMIT 1`,
+  const { rows } = await query<{ close: number; ts: string }>(
+    `SELECT close::float8 AS close, ts
+       FROM candles WHERE pair = $1 AND tf = '1h' ORDER BY ts DESC LIMIT 1`,
     [pair],
   );
   const r = rows[0];
   if (!r) return null;
-  return { bid: r.bid, ask: r.ask, mid: r.mid, ts: Number(r.ts) };
+  return { bid: r.close, ask: r.close, mid: r.close, ts: Number(r.ts) };
 }
 
-// Latest bid/ask per pair in one query (for unrealized PnL). Pairs without a row are absent from the map.
+// Последняя цена по списку пар одним запросом (для нереализованного PnL): close свежайшей часовой
+// свечи каждой пары. bid=ask=close. Пары без свечей отсутствуют в карте.
 export async function getLatestQuotes(pairs: string[]): Promise<Record<string, { bid: number; ask: number }>> {
   if (pairs.length === 0) return {};
-  const { rows } = await query<{ pair: string; bid: number; ask: number }>(
-    `SELECT DISTINCT ON (pair) pair, bid::float8 AS bid, ask::float8 AS ask
-       FROM quotes WHERE pair = ANY($1) ORDER BY pair, ts DESC`,
+  const { rows } = await query<{ pair: string; close: number }>(
+    `SELECT DISTINCT ON (pair) pair, close::float8 AS close
+       FROM candles WHERE pair = ANY($1) AND tf = '1h' ORDER BY pair, ts DESC`,
     [pairs],
   );
   const out: Record<string, { bid: number; ask: number }> = {};
-  for (const r of rows) out[r.pair] = { bid: r.bid, ask: r.ask };
+  for (const r of rows) out[r.pair] = { bid: r.close, ask: r.close };
   return out;
 }

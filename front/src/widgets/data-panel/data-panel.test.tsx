@@ -14,27 +14,27 @@ function wrap(ui: ReactNode) {
 beforeEach(() => {
   server.use(
     http.get('/api/positions', () => HttpResponse.json({ positions: [] })),
-    http.get('/api/ticks', () => HttpResponse.json({ ticks: [] })),
+    http.get('/api/orders', () => HttpResponse.json({ orders: [] })),
     http.get('/api/market/:p/price', () => HttpResponse.json({ pair: 'ETH/USDT', bid: 2599, ask: 2601, mid: 2600, ts: 1 })),
   );
 });
 
 it('shows tabs and positions by default', async () => {
   render(wrap(<DataPanel pair="ETH/USDT" />));
-  expect(screen.getByRole('tab', { name: 'Positions' })).toBeInTheDocument();
-  expect(screen.getByRole('tab', { name: 'Strategy' })).toBeInTheDocument();
-  await waitFor(() => expect(screen.getByText('No records found')).toBeInTheDocument());
+  expect(screen.getByRole('tab', { name: 'Позиции' })).toBeInTheDocument();
+  expect(screen.getByRole('tab', { name: 'Ордера' })).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByText('Нет данных')).toBeInTheDocument());
 });
 
-it('switching to the "Activity" tab requests ticks', async () => {
-  let ticksRequested = false;
+it('switching to the "Orders" tab requests orders', async () => {
+  let ordersRequested = false;
   server.use(
-    http.get('/api/ticks', () => {
-      ticksRequested = true;
-      return HttpResponse.json({ ticks: [] });
+    http.get('/api/orders', () => {
+      ordersRequested = true;
+      return HttpResponse.json({ orders: [] });
     }),
   );
   render(wrap(<DataPanel pair="ETH/USDT" />));
-  await userEvent.click(screen.getByRole('tab', { name: 'Activity' }));
-  await waitFor(() => expect(ticksRequested).toBe(true));
+  await userEvent.click(screen.getByRole('tab', { name: 'Ордера' }));
+  await waitFor(() => expect(ordersRequested).toBe(true));
 });
