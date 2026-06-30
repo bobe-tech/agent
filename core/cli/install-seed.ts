@@ -7,6 +7,7 @@ import { createPool, getPool, query } from '../infra/persistence/db.js';
 import { fetch_candles } from '../infra/market-data/binance.js';
 import { upsert_candles } from '../infra/persistence/candles-repo.js';
 import { list_pairs, get_pair_cfg } from '../config.js';
+import { DEFAULT_NO_STOP_DCA_PARAMS } from '../domain/strategy/default-params.js';
 
 // Уровни CRSI buy по парам (порог кроссинга входа/усреднения). Перенесено из core/crsi-levels.js,
 // чтобы CLI был самодостаточен (crsi-levels.js удаляется на этапе чистки). Калибровка на H1.
@@ -18,24 +19,11 @@ const CRSI_BUY: Record<string, number> = {
   'ADA/USDT': 18.4,
 };
 
-// config параметров пары (JSONB в таблице params). strategy='no-stop-dca', side_mode='long'.
+// config параметров пары (JSONB в таблице params): единый источник дефолтов
+// (core/domain/strategy/default-params.ts) + имя стратегии + калиброванный crsi_buy пары.
+// Так сеемые параметры не дрейфуют относительно дефолтов live/бэктеста.
 function config_for(crsi_buy: number): Record<string, unknown> {
-  return {
-    strategy: 'no-stop-dca',
-    side_mode: 'long',
-    sizes_usd: [20, 30, 50],
-    max_adds: 2,
-    adx_mult_threshold: 30,
-    adx_mult_lo: 1,
-    adx_mult_hi: 1.3,
-    avg2_atr_mult: 3,
-    crsi_window_hours: 3,
-    high_window_hours: 24,
-    crsi_buy,
-    crsi_rsi_period: 3,
-    crsi_streak_period: 2,
-    crsi_rank_period: 100,
-  };
+  return { strategy: 'no-stop-dca', ...DEFAULT_NO_STOP_DCA_PARAMS, crsi_buy };
 }
 
 // Идемпотентная вставка активных параметров одной пары.

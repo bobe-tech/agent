@@ -7,12 +7,12 @@ export interface Order {
   action: 'open' | 'add' | 'close';
   status: 'active' | 'completed' | 'cancelled';
   status_at: string | null;
-  start_size: string | null;
-  start_amount: string | null;
-  start_price: string | null;
-  comp_size: string | null;
-  comp_amount: string | null;
-  comp_price: string | null;
+  requested_size: string | null;
+  requested_amount: string | null;
+  requested_price: string | null;
+  filled_size: string | null;
+  filled_amount: string | null;
+  filled_price: string | null;
   tx_id: string | null;
   params_version: number | null;
   reason: string | null;

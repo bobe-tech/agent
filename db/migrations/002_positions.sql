@@ -33,11 +33,11 @@ COMMENT ON COLUMN positions.pair IS 'Торговая пара, напр. ETH/US
 COMMENT ON COLUMN positions.side IS 'Направление: LONG/SHORT (сейчас торгуем только LONG).';
 COMMENT ON COLUMN positions.status IS 'active (открыта) / completed (закрыта полностью) / cancelled (отменена/ошибка).';
 COMMENT ON COLUMN positions.status_at IS 'Время последней смены статуса (для closed = время закрытия).';
-COMMENT ON COLUMN positions.opened_size IS 'Суммарно базовой монеты на входе = SUM(comp_size) по open+add completed.';
-COMMENT ON COLUMN positions.opened_amount IS 'Суммарно USDT вложено = SUM(comp_amount) по open+add completed.';
+COMMENT ON COLUMN positions.opened_size IS 'Суммарно базовой монеты на входе = SUM(filled_size) по open+add completed.';
+COMMENT ON COLUMN positions.opened_amount IS 'Суммарно USDT вложено = SUM(filled_amount) по open+add completed.';
 COMMENT ON COLUMN positions.opened_price IS 'Средняя цена входа = opened_amount/opened_size.';
-COMMENT ON COLUMN positions.closed_size IS 'Базовой монеты на закрытии = SUM(comp_size) по close completed.';
-COMMENT ON COLUMN positions.closed_amount IS 'USDT-поток закрытия = SUM(comp_amount) по close completed.';
+COMMENT ON COLUMN positions.closed_size IS 'Базовой монеты на закрытии = SUM(filled_size) по close completed.';
+COMMENT ON COLUMN positions.closed_amount IS 'USDT-поток закрытия = SUM(filled_amount) по close completed.';
 COMMENT ON COLUMN positions.closed_price IS 'Средняя цена закрытия = closed_amount/closed_size.';
 COMMENT ON COLUMN positions.realized_pnl_usd IS 'Реализованный PnL, USDT (формула цен; для LONG = closed_amount-opened_amount).';
 COMMENT ON COLUMN positions.realized_pnl_pct IS 'Реализованный PnL, % от opened_amount.';

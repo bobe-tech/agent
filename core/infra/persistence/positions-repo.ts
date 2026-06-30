@@ -35,12 +35,12 @@ function map_order_row(r: Row): DomainOrder {
     id: String(r['id']),
     action: String(r['action']) as DomainOrder['action'],
     status,
-    requested_size: to_num_or_null(r['start_size']),
-    requested_amount: to_num_or_null(r['start_amount']),
-    requested_price: to_num_or_null(r['start_price']),
-    filled_size: completed ? to_num_or_null(r['comp_size']) : null,
-    filled_amount: completed ? to_num_or_null(r['comp_amount']) : null,
-    filled_price: completed ? to_num_or_null(r['comp_price']) : null,
+    requested_size: to_num_or_null(r['requested_size']),
+    requested_amount: to_num_or_null(r['requested_amount']),
+    requested_price: to_num_or_null(r['requested_price']),
+    filled_size: completed ? to_num_or_null(r['filled_size']) : null,
+    filled_amount: completed ? to_num_or_null(r['filled_amount']) : null,
+    filled_price: completed ? to_num_or_null(r['filled_price']) : null,
     ts: Math.floor(new Date(String(r['created_at'])).getTime() / 1000),
   };
 }
@@ -129,7 +129,7 @@ export async function save_position(position: DomainPosition): Promise<DomainPos
       await query(
         `INSERT INTO orders
            (position_id, pair, side, action, status, status_at,
-            start_size, start_amount, start_price, comp_size, comp_amount, comp_price, params_version)
+            requested_size, requested_amount, requested_price, filled_size, filled_amount, filled_price, params_version)
          VALUES ($1,$2,$3,$4,$5,now(),$6,$7,$8,$9,$10,$11,$12)`,
         [position_id, position.pair, position.side, o.action, db_status,
          o.requested_size, o.requested_amount, o.requested_price,
@@ -143,10 +143,10 @@ export async function save_position(position: DomainPosition): Promise<DomainPos
     await query(
       `WITH agg AS (
          SELECT
-           coalesce(sum(comp_size)   FILTER (WHERE action IN ('open','add')),0) AS o_size,
-           coalesce(sum(comp_amount) FILTER (WHERE action IN ('open','add')),0) AS o_amount,
-           coalesce(sum(comp_size)   FILTER (WHERE action='close'),0)           AS c_size,
-           coalesce(sum(comp_amount) FILTER (WHERE action='close'),0)           AS c_amount
+           coalesce(sum(filled_size)   FILTER (WHERE action IN ('open','add')),0) AS o_size,
+           coalesce(sum(filled_amount) FILTER (WHERE action IN ('open','add')),0) AS o_amount,
+           coalesce(sum(filled_size)   FILTER (WHERE action='close'),0)           AS c_size,
+           coalesce(sum(filled_amount) FILTER (WHERE action='close'),0)           AS c_amount
          FROM orders WHERE position_id=$1 AND status='completed')
        UPDATE positions p SET
          opened_size   = agg.o_size,

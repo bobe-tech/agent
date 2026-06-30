@@ -8,12 +8,12 @@ CREATE TABLE orders (
     action         varchar(5) NOT NULL,
     status         varchar(10) NOT NULL DEFAULT 'active',
     status_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
-    start_size     numeric(38,18),
-    start_amount   numeric(38,18),
-    start_price    numeric(38,18),
-    comp_size      numeric(38,18) NOT NULL DEFAULT 0,
-    comp_amount    numeric(38,18) NOT NULL DEFAULT 0,
-    comp_price     numeric(38,18),
+    requested_size     numeric(38,18),
+    requested_amount   numeric(38,18),
+    requested_price    numeric(38,18),
+    filled_size      numeric(38,18) NOT NULL DEFAULT 0,
+    filled_amount    numeric(38,18) NOT NULL DEFAULT 0,
+    filled_price     numeric(38,18),
     tx_id          TEXT,
     params_version INTEGER NOT NULL REFERENCES params(version),
     reason         TEXT
@@ -33,12 +33,12 @@ COMMENT ON COLUMN orders.side IS 'Сторона позиции (денорм.).
 COMMENT ON COLUMN orders.action IS 'open (первая нога) / add (усреднение) / close (закрытие).';
 COMMENT ON COLUMN orders.status IS 'active (интент создан) / completed (своп прошёл) / cancelled (не прошёл/отменён).';
 COMMENT ON COLUMN orders.status_at IS 'Время последней смены статуса.';
-COMMENT ON COLUMN orders.start_size IS 'Желаемый объём базовой монеты.';
-COMMENT ON COLUMN orders.start_amount IS 'Желаемая сумма USDT.';
-COMMENT ON COLUMN orders.start_price IS 'Желаемая цена.';
-COMMENT ON COLUMN orders.comp_size IS 'Фактически исполнено базовой монеты (из чека свопа).';
-COMMENT ON COLUMN orders.comp_amount IS 'Фактически исполнено USDT (из чека свопа).';
-COMMENT ON COLUMN orders.comp_price IS 'Фактическая цена = comp_amount/comp_size.';
+COMMENT ON COLUMN orders.requested_size IS 'Желаемый объём базовой монеты.';
+COMMENT ON COLUMN orders.requested_amount IS 'Желаемая сумма USDT.';
+COMMENT ON COLUMN orders.requested_price IS 'Желаемая цена.';
+COMMENT ON COLUMN orders.filled_size IS 'Фактически исполнено базовой монеты (из чека свопа).';
+COMMENT ON COLUMN orders.filled_amount IS 'Фактически исполнено USDT (из чека свопа).';
+COMMENT ON COLUMN orders.filled_price IS 'Фактическая цена = filled_amount/filled_size.';
 COMMENT ON COLUMN orders.tx_id IS 'Хэш транзакции свопа (null в paper).';
 COMMENT ON COLUMN orders.params_version IS 'Версия параметров на момент ордера.';
 COMMENT ON COLUMN orders.reason IS 'Для cancelled-ордеров / заметки.';

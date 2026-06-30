@@ -65,8 +65,8 @@ const orderRow = z
     pair: z.string(),
     action: z.enum(['open', 'add', 'close']),
     status: z.enum(['active', 'completed', 'cancelled']),
-    comp_size: numStrN,
-    comp_amount: numStrN,
+    filled_size: numStrN,
+    filled_amount: numStrN,
   })
   .passthrough();
 

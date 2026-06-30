@@ -9,6 +9,13 @@ export function adds_count(orders: DomainOrder[]): number {
   return legs - 1;
 }
 
+// Время (ts) первого filled-ордера заданного действия в позиции (или null, если такого нет).
+// Используется бэктестом для времени открытия/закрытия позиции (engine метрики и запись в БД).
+export function order_ts(orders: DomainOrder[], action: DomainOrder['action']): number | null {
+  const o = orders.find((x) => x.action === action && x.status === 'filled');
+  return o ? o.ts : null;
+}
+
 // Пересчёт opened_*/closed_*/realized_pnl из filled-ордеров.
 export function recompute_aggregates(position: DomainPosition): DomainPosition {
   const filled = position.orders.filter((o) => o.status === 'filled');

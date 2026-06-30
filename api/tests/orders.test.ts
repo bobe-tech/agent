@@ -23,7 +23,7 @@ async function seedPositionWithOrders(pair: string): Promise<string> {
   // Order 1: active (intent, before the swap)
   await query(
     `INSERT INTO orders (position_id, pair, side, action, status,
-                         start_amount, start_price, params_version)
+                         requested_amount, requested_price, params_version)
      VALUES ($1, $2, 'LONG', 'open', 'active',
              '20.000000000000000000', '100.000000000000000000', $3)`,
     [position_id, pair, version],
@@ -32,8 +32,8 @@ async function seedPositionWithOrders(pair: string): Promise<string> {
   // Order 2: completed (filled)
   await query(
     `INSERT INTO orders (position_id, pair, side, action, status,
-                         start_amount, start_price,
-                         comp_size, comp_amount, comp_price, params_version)
+                         requested_amount, requested_price,
+                         filled_size, filled_amount, filled_price, params_version)
      VALUES ($1, $2, 'LONG', 'add', 'completed',
              '10.000000000000000000', '102.000000000000000000',
              '0.098039215686274510', '10.000000000000000000', '102.000000000000000000', $3)`,
@@ -67,8 +67,8 @@ describe('GET /api/orders', () => {
           position_id: string;
           pair: string;
           status: string;
-          start_amount: string | null;
-          start_price: string | null;
+          requested_amount: string | null;
+          requested_price: string | null;
         }>;
       };
       expect(body.orders).toHaveLength(2);
@@ -76,8 +76,8 @@ describe('GET /api/orders', () => {
       expect(o.pair).toBe('TEST/USDT');
       expect(o.position_id).toBe(position_id);
       expect(typeof o.id).toBe('string'); // BIGINT → string
-      expect(typeof o.start_amount).toBe('string'); // NUMERIC → string
-      expect(typeof o.start_price).toBe('string');
+      expect(typeof o.requested_amount).toBe('string'); // NUMERIC → string
+      expect(typeof o.requested_price).toBe('string');
     });
   });
 
@@ -119,12 +119,12 @@ describe('GET /api/orders', () => {
       });
       expect(res.statusCode).toBe(200);
       const body = res.json() as {
-        orders: Array<{ comp_size: string; comp_amount: string; comp_price: string }>;
+        orders: Array<{ filled_size: string; filled_amount: string; filled_price: string }>;
       };
       const o = body.orders[0]!;
-      expect(typeof o.comp_size).toBe('string');
-      expect(typeof o.comp_amount).toBe('string');
-      expect(typeof o.comp_price).toBe('string');
+      expect(typeof o.filled_size).toBe('string');
+      expect(typeof o.filled_amount).toBe('string');
+      expect(typeof o.filled_price).toBe('string');
     });
   });
 

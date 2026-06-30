@@ -42,14 +42,14 @@ export function OrdersTable({ pair, action = 'all' }: { pair: string | null; act
           </Table.Header>
           <Table.Body>
             {rows.map((o) => {
-              // Показываем исполненные значения; если их нет — берём плановые (start_*)
-              const size = o.comp_size != null && Number(o.comp_size) !== 0
-                ? o.comp_size
-                : o.start_size;
-              const amount = o.comp_amount != null && Number(o.comp_amount) !== 0
-                ? Number(o.comp_amount)
+              // Показываем исполненные значения; если их нет — берём плановые (requested_*)
+              const size = o.filled_size != null && Number(o.filled_size) !== 0
+                ? o.filled_size
+                : o.requested_size;
+              const amount = o.filled_amount != null && Number(o.filled_amount) !== 0
+                ? Number(o.filled_amount)
                 : null;
-              const price = o.comp_price != null ? Number(o.comp_price) : null;
+              const price = o.filled_price != null ? Number(o.filled_price) : null;
 
               return (
                 <Table.Row key={o.id} id={o.id}>

@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { run_trade_tick, type TradeTickDeps } from '../application/trade-tick.js';
 import { no_stop_dca, type NoStopDcaParams } from '../domain/strategy/no-stop-dca.js';
+import { DEFAULT_NO_STOP_DCA_PARAMS as DEFAULT_PARAMS } from '../domain/strategy/default-params.js';
 import { StrategyRegistry } from '../domain/strategy/registry.js';
 import { TestExchange } from '../infra/exchange/test-exchange.js';
 import { load_position, save_position } from '../infra/persistence/positions-repo.js';
@@ -14,24 +15,19 @@ import { fetch_candles } from '../infra/market-data/binance.js';
 import { query, createPool, getPool } from '../infra/persistence/db.js';
 import { list_pairs, get_pair_cfg } from '../config.js';
 import type { Candle } from '../domain/market/types.js';
+import type { TickRepositories } from '../application/ports.js';
 
-// Параметры по умолчанию (paper-trading): нужны build_tick_deps, когда конфиг ещё не загружен из БД
-// (например, в smoke-тесте). main() перетирает их активной версией из таблицы params.
-const DEFAULT_PARAMS: NoStopDcaParams = {
-  side_mode: 'long',
-  sizes_usd: [20, 30, 50],
-  max_adds: 2,
-  adx_mult_threshold: 30,
-  adx_mult_lo: 1,
-  adx_mult_hi: 1.3,
-  avg2_atr_mult: 3,
-  crsi_buy: 20,
-  crsi_window_hours: 3,
-  high_window_hours: 24,
-  crsi_rsi_period: 3,
-  crsi_streak_period: 2,
-  crsi_rank_period: 100,
+// pgsql-реализация порта (текущее live-поведение): дефолт для build_tick_deps.
+const PG_REPOS: TickRepositories = {
+  load_position,
+  save_position,
+  append_journal,
+  load_crsi_samples: persistence_load_crsi_samples,
 };
+
+// Параметры по умолчанию (paper-trading) импортируются из единого источника истины
+// (core/domain/strategy/default-params.ts) как DEFAULT_PARAMS — нужны build_tick_deps, когда конфиг
+// ещё не загружен из БД (например, в smoke-тесте). main() перетирает их активной версией из таблицы params.
 
 // Запас истории: дневной ATR-14 требует ≥15 закрытых суток (~360 H1-баров), CRSI rank_period — ещё запас.
 // Берём максимум из required_history стратегии и 720 (≈30 суток H1), чтобы ADD на avg2 точно сработал.
@@ -59,6 +55,7 @@ export interface BuildTickDepsOpts {
   now?: number;
   exchange?: TestExchange;
   strategy_name?: string;
+  repos?: TickRepositories;
 }
 
 // Возвращаемый тип сужает exchange до TestExchange — main() ставит метку цены через set_mark.
@@ -80,6 +77,8 @@ export function build_tick_deps(pair: string, opts: BuildTickDepsOpts = {}): Tic
   });
   // Стратегию разрешаем через реестр по имени (из config.strategy); дефолт — no-stop-dca.
   const strategy = strategy_registry.get(opts.strategy_name ?? no_stop_dca.name) as typeof no_stop_dca;
+  // Хранилище инъецируется (бэктест подставляет memory); дефолт — pgsql-адаптеры (live-поведение).
+  const repos = opts.repos ?? PG_REPOS;
 
   // Метка = последний close свечи (живой цены больше нет — twak удалён): из неё биржа выводит bid/ask.
   const last = candles.at(-1);
@@ -92,11 +91,11 @@ export function build_tick_deps(pair: string, opts: BuildTickDepsOpts = {}): Tic
     now,
     strategy,
     exchange,
-    load_position,
-    save_position,
-    append_journal,
+    load_position: repos.load_position,
+    save_position: repos.save_position,
+    append_journal: repos.append_journal,
     // Окно crsi_min замкнуто из активных параметров (дефолт 3ч): отсчёты живого CRSI читаются из журнала decisions.
-    load_crsi_samples: (p, now) => persistence_load_crsi_samples(p, params.crsi_window_hours, now),
+    load_crsi_samples: (p, now) => repos.load_crsi_samples(p, params.crsi_window_hours, now),
     // id ордера — uuid: домен дедуплицирует ордера по нему в рамках одного save, в БД id ставит IDENTITY.
     next_order_id: () => randomUUID(),
   };

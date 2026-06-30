@@ -31,8 +31,8 @@ export async function listOrders(f: {
            created_at,
            position_id::text AS position_id,
            pair, side, action, status, status_at,
-           start_size, start_amount, start_price,
-           comp_size, comp_amount, comp_price,
+           requested_size, requested_amount, requested_price,
+           filled_size, filled_amount, filled_price,
            tx_id, params_version, reason
       FROM orders
       ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
