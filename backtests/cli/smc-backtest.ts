@@ -25,6 +25,7 @@ const bt_input: Omit<SmcBacktestInput, 'candles'> = {
   structure_ltf: { fractal_wing: 2, min_gap_bars: 3 },
   liquidity: { eqh_tolerance: Big('0.0015'), liquidity_lookback: 10 },
   order_block: { impulse_min_pct: Big('0.01'), impulse_max_bars: 5, ob_max_pct: Big('0.06'), ob_zone_mode: 'candle', min_swept_swing_count: 1 },
+  range: { range_tolerance: Big('0.005'), min_touches: 2, swing_lookback: 10 },
 };
 
 // Сериализуемый снимок конфигурации для params.config (JSONB) — без Big-объектов.
@@ -46,6 +47,9 @@ const params_config: Record<string, unknown> = {
   impulse_min_pct: 0.01,
   ob_max_pct: 0.06,
   min_swept_swing_count: 1,
+  range_tolerance: 0.005,
+  range_min_touches: 2,
+  range_swing_lookback: 10,
 };
 
 export async function main(): Promise<void> {

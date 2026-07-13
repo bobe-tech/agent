@@ -16,6 +16,7 @@ const base: Omit<SmcBacktestInput, 'candles'> = {
   structure_ltf: { fractal_wing: 2, min_gap_bars: 3 },
   liquidity: { eqh_tolerance: Big('0.0015'), liquidity_lookback: 10 },
   order_block: { impulse_min_pct: Big('0.01'), impulse_max_bars: 5, ob_max_pct: Big('0.06'), ob_zone_mode: 'candle', min_swept_swing_count: 1 },
+  range: { range_tolerance: Big('0.005'), min_touches: 2, swing_lookback: 10 },
 };
 
 describe('run_smc_backtest', () => {

@@ -33,6 +33,22 @@ export interface OrderBlock {
   impulse_pct: Dec;          // фактическое смещение импульса
   created_ts: number;        // ts бара подтверждения ОБ
   extreme: Dec;              // экстремум свипа/импульса — хай снятия для short / лой для long; для стопа «за свипом»
+  from_range: boolean;       // зона от границы боковика — Spring/UTAD, освобождается от фильтра тренда
+}
+
+// Боковик (range): границы из кластеров близких свингов.
+export interface Range {
+  top: Dec;
+  bottom: Dec;
+  top_touches: number;
+  bottom_touches: number;
+  ts_start: number;
+}
+
+export interface RangeParams {
+  range_tolerance: Dec;  // допуск близости цен кластера, доля цены
+  min_touches: number;   // мин. число касаний границы для валидного кластера
+  swing_lookback: number;// сколько последних свингов держим по типу
 }
 
 export interface LiquidityParams {

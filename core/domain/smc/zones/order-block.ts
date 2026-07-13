@@ -105,6 +105,7 @@ export class OrderBlockDetector {
       swept_level_price: p.level_price, sweep_ts: p.sweep_ts,
       impulse_pct: disp, created_ts: bar.ts,
       extreme: p.extreme, // бегущий экстремум ожидания = экстремум свипа/импульса
+      from_range: false,  // обычный ОБ — не из боковика (границы боковика ставит RangeDetector)
     };
   }
 }

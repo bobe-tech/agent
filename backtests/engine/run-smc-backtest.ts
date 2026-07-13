@@ -5,7 +5,8 @@ import { StructureTracker } from '../../core/domain/smc/structure/structure-trac
 import type { StructureParams } from '../../core/domain/smc/structure/types.js';
 import { LiquidityTracker } from '../../core/domain/smc/zones/liquidity.js';
 import { OrderBlockDetector } from '../../core/domain/smc/zones/order-block.js';
-import type { LiquidityParams, OrderBlockParams } from '../../core/domain/smc/zones/types.js';
+import { RangeDetector } from '../../core/domain/smc/zones/range.js';
+import type { LiquidityParams, OrderBlockParams, RangeParams } from '../../core/domain/smc/zones/types.js';
 import { FuturesExchange } from '../../core/domain/smc/exchange/futures-exchange.js';
 import { SmcStrategy } from '../../core/domain/smc/strategy/smc-strategy.js';
 import type { StrategyParams, Trade } from '../../core/domain/smc/strategy/types.js';
@@ -22,6 +23,7 @@ export interface SmcBacktestInput {
   structure_ltf: StructureParams;
   liquidity: LiquidityParams;
   order_block: OrderBlockParams;
+  range: RangeParams;
 }
 
 export interface SmcBacktestResult {
@@ -37,6 +39,7 @@ export function run_smc_backtest(input: SmcBacktestInput): SmcBacktestResult {
   const structure_15m = new StructureTracker(input.structure_ltf);
   const liquidity = new LiquidityTracker(input.liquidity);
   const ob_detector = new OrderBlockDetector(input.order_block);
+  const range_detector = new RangeDetector(input.range);
   const exchange = new FuturesExchange({
     start_cash: input.start_cash, fee_bps: input.fee_bps,
     slippage_bps: input.slippage_bps, spread_bps: input.spread_bps,
@@ -51,8 +54,10 @@ export function run_smc_backtest(input: SmcBacktestInput): SmcBacktestResult {
       const prev = h1.bars[h1.bars.length - 2]!;
       const { swing } = structure_1h.push_closed_bar(prev);
       if (swing) liquidity.add_swing(swing);
+      if (swing) range_detector.add_swing(swing);
       const sweeps = liquidity.check_sweeps(prev);
       for (const ob of ob_detector.push_closed_bar(prev, sweeps)) strategy.register_ob(ob);
+      for (const z of range_detector.check(prev)) strategy.register_ob(z);
       // стратегия знает актуальный тренд HTF к моменту входов на 15м (после обновления структуры/зон)
       strategy.set_htf_trend(structure_1h.state().trend);
     }

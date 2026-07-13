@@ -17,7 +17,7 @@ const m = (ts: number, o: number, h: number, l: number, c: number, v = 1): SmcCa
 const shortOb = (created_ts = 0): OrderBlock => ({
   direction: 'short', top: Big(100), bottom: Big(95), ob_bar_ts: created_ts,
   swept_level_price: Big(99), sweep_ts: created_ts, impulse_pct: Big('0.02'), created_ts,
-  extreme: Big(100),
+  extreme: Big(100), from_range: false,
 });
 const bosDown = (ts: number): BosEvent =>
   ({ direction: 'down', broken_price: Big(96), broken_swing_ts: ts - 900, ts, close: Big(0) });
@@ -100,7 +100,7 @@ describe('SmcStrategy', () => {
     const longOb: OrderBlock = {
       direction: 'long', top: Big(105), bottom: Big(100), ob_bar_ts: 0,
       swept_level_price: Big(101), sweep_ts: 0, impulse_pct: Big('0.02'), created_ts: 0,
-      extreme: Big(100),
+      extreme: Big(100), from_range: false,
     };
     const bosUp = (ts: number): BosEvent =>
       ({ direction: 'up', broken_price: Big(104), broken_swing_ts: ts - 900, ts, close: Big(0) });
@@ -121,12 +121,12 @@ describe('SmcStrategy', () => {
     const ob1: OrderBlock = {
       direction: 'short', top: Big(100), bottom: Big(95), ob_bar_ts: 0,
       swept_level_price: Big(99), sweep_ts: 0, impulse_pct: Big('0.02'), created_ts: 0,
-      extreme: Big(100),
+      extreme: Big(100), from_range: false,
     };
     const ob2: OrderBlock = {
       direction: 'short', top: Big(101), bottom: Big(96), ob_bar_ts: 900,
       swept_level_price: Big(100), sweep_ts: 900, impulse_pct: Big('0.02'), created_ts: 900,
-      extreme: Big(101),
+      extreme: Big(101), from_range: false,
     };
     s.register_ob(ob1);
     s.register_ob(ob2);
@@ -163,6 +163,21 @@ describe('SmcStrategy', () => {
     s.on_15m_bar(m(1800, 97, 98, 95, 96), bosDown(1800));
     expect(exchange.position()).not.toBeNull();
     expect(exchange.position()!.side).toBe('SHORT');
+  });
+
+  it('from_range зона входит против тренда HTF (освобождение от фильтра)', () => {
+    const exchange = new FuturesExchange({ start_cash: Big(10000) });
+    const s = new SmcStrategy({ exchange, params: { ...P, require_htf_trend_alignment: true } });
+    s.set_htf_trend('down'); // против лонга
+    const longRangeOb: OrderBlock = {
+      direction: 'long', top: Big(100), bottom: Big(95), ob_bar_ts: 0,
+      swept_level_price: Big(95), sweep_ts: 0, impulse_pct: Big(0), created_ts: 0,
+      extreme: Big(94), from_range: true,
+    };
+    s.register_ob(longRangeOb);
+    s.on_15m_bar(m(900, 97, 99, 96, 98), null);           // вход в зону
+    s.on_15m_bar(m(1800, 97, 100, 96, 99), { direction: 'up', broken_price: Big(97), broken_swing_ts: 900, ts: 1800, close: Big(0) });
+    expect(exchange.position()).not.toBeNull(); // вошли, несмотря на тренд down (from_range)
   });
 
   it('стоп за свип-экстремумом: short с extreme 102 → стоп 102.102', () => {

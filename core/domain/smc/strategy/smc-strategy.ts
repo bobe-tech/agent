@@ -75,13 +75,16 @@ export class SmcStrategy {
 
     // вход: слом в сторону ОБ, цена входила в зону
     if (!bos) return;
+    // фильтр тренда HTF — курс «не торгуем против тренда»; undefined разрешён (нет тренда против которого идти).
+    // Исключение: границы боковика (from_range) освобождены от фильтра — торговля от границ боковика допускается против тренда HTF (курс).
+    const trend_ok = (ob: OrderBlock): boolean =>
+      !this.params.require_htf_trend_alignment || ob.from_range ||
+      (ob.direction === 'short' ? this.htf_trend !== 'up' : this.htf_trend !== 'down');
     const matches = this.active_obs.filter((a) =>
       a.entered &&
       ((a.ob.direction === 'short' && bos.direction === 'down') ||
        (a.ob.direction === 'long' && bos.direction === 'up')) &&
-      // фильтр тренда HTF — курс «не торгуем против тренда»; undefined разрешён (нет тренда против которого идти)
-      (!this.params.require_htf_trend_alignment ||
-       (a.ob.direction === 'short' ? this.htf_trend !== 'up' : this.htf_trend !== 'down')));
+      trend_ok(a.ob));
     if (matches.length === 0) return;
     const chosen = matches.reduce((best, a) => (a.ob.created_ts > best.ob.created_ts ? a : best));
     this.enter(chosen.ob, bar);
