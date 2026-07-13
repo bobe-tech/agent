@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { no_stop_dca, type NoStopDcaParams } from '../../../domain/strategy/no-stop-dca.js';
 import type { Quote } from '../../../domain/market/types.js';
 import type { DomainPosition, DomainOrder } from '../../../domain/trading/types.js';
-import { candles, long_series, young_series, shallow_dip, deep_dip } from '../../helpers/candles.js';
+import { candles, long_series, young_series, shallow_dip, deep_dip, rising_series, falling_series } from '../../helpers/candles.js';
 
 const params: NoStopDcaParams = {
   side_mode: 'long', sizes_usd: [100, 200, 400],
@@ -133,5 +133,111 @@ describe('no_stop_dca', () => {
       crsi_samples: [] });
     expect(d.action).toBe('HOLD');
     expect(d.features_snapshot.crsi_min).toBeNull();
+  });
+
+  // --- Механизм A: фильтр тренда на входе (entry_sma_bars) ---
+
+  it('фильтр входа: live_close ниже SMA → OPEN_LONG подавлен → HOLD', () => {
+    const bars = candles(long_series(shallow_dip));
+    const now = bars[bars.length - 1]!.ts + 60;
+    // SMA200 закрытых баров ≈ 99.8 (плато ~100), live_close=89.5 < SMA → вход блокируется.
+    const d = no_stop_dca.decide({ candles: bars, quote: { bid: 89, ask: 89.5 }, position: null,
+      params: { ...params, entry_sma_bars: 200 }, now, crsi_samples: [{ ts: now - 3600, crsi: 5 }] });
+    expect(d.action).toBe('HOLD');
+  });
+
+  it('фильтр входа: live_close выше SMA → вход как раньше (OPEN_LONG)', () => {
+    const bars = candles(long_series(shallow_dip));
+    const now = bars[bars.length - 1]!.ts + 60;
+    // SMA2 последних закрытых = (90+88)/2 = 89 < live_close 89.5 → фильтр пропускает вход.
+    const d = no_stop_dca.decide({ candles: bars, quote: { bid: 89, ask: 89.5 }, position: null,
+      params: { ...params, entry_sma_bars: 2 }, now, crsi_samples: [{ ts: now - 3600, crsi: 5 }] });
+    expect(d.action).toBe('OPEN_LONG');
+  });
+
+  it('фильтр входа не влияет на усреднение открытой позиции (ADD)', () => {
+    const bars = candles(long_series(shallow_dip));
+    const now = bars[bars.length - 1]!.ts + 60;
+    // entry_sma_bars=200 заблокировал бы OPEN, но позиция уже есть → ADD проходит.
+    const position = pos({ opened_price: 100, opened_size: 1, opened_amount: 100,
+      orders: [filled_order('o1', 'open')] });
+    const d = no_stop_dca.decide({ candles: bars, quote: { bid: 89, ask: 89.5 }, position,
+      params: { ...params, entry_sma_bars: 200 }, now, crsi_samples: [{ ts: now - 3600, crsi: 5 }] });
+    expect(d.action).toBe('ADD');
+  });
+
+  // --- Механизм B: катастрофный стоп-лосс (stop_loss_pct) ---
+
+  it('стоп-лосс: просадка ≥ порога → CLOSE в минус по bid (в обход проверки прибыльности)', () => {
+    const bars = candles(long_series(deep_dip));
+    const now = bars[bars.length - 1]!.ts + 60;
+    // live_close=70, opened_price=100 → dd=30% ≥ stop 25% → режем в минус (bid 70 < средняя 100).
+    const position = pos({ opened_price: 100, opened_size: 1, opened_amount: 100,
+      orders: [filled_order('o1', 'open')] });
+    const d = no_stop_dca.decide({ candles: bars, quote: { bid: 70, ask: 70.5 }, position,
+      params: { ...params, stop_loss_pct: 25 }, now, crsi_samples: [{ ts: now - 3600, crsi: 5 }] });
+    expect(d.action).toBe('CLOSE');
+    expect(d.price).toBe(70);
+  });
+
+  it('стоп-лосс: просадка < порога → стоп не срабатывает (обычное поведение)', () => {
+    const bars = candles(long_series(deep_dip));
+    const now = bars[bars.length - 1]!.ts + 60;
+    // dd=30% < stop 40% → стоп молчит; без стопа сценарий даёт ADD.
+    const position = pos({ opened_price: 100, opened_size: 1, opened_amount: 100,
+      orders: [filled_order('o1', 'open')] });
+    const d = no_stop_dca.decide({ candles: bars, quote: { bid: 70, ask: 70.5 }, position,
+      params: { ...params, stop_loss_pct: 40 }, now, crsi_samples: [{ ts: now - 3600, crsi: 5 }] });
+    expect(d.action).not.toBe('CLOSE');
+  });
+
+  it('стоп-лосс не задан → мешок держим (CLOSE не выдаётся при большой просадке)', () => {
+    const bars = candles(long_series(deep_dip));
+    const now = bars[bars.length - 1]!.ts + 60;
+    const position = pos({ opened_price: 100, opened_size: 1, opened_amount: 100,
+      orders: [filled_order('o1', 'open')] });
+    const d = no_stop_dca.decide({ candles: bars, quote: { bid: 70, ask: 70.5 }, position,
+      params, now, crsi_samples: [{ ts: now - 3600, crsi: 5 }] });
+    expect(d.action).not.toBe('CLOSE');
+  });
+
+  // --- Механизм C: фильтр режима по наклону MA (entry_sma_slope_bars) ---
+
+  it('фильтр режима: MA не растёт (плоская/падающая) → OPEN_LONG подавлен → HOLD', () => {
+    // long_series плоская → MA200 не растёт. Без фильтра это OPEN_LONG (проверено выше).
+    const bars = candles(long_series(shallow_dip));
+    const now = bars[bars.length - 1]!.ts + 60;
+    const d = no_stop_dca.decide({ candles: bars, quote: { bid: 89, ask: 89.5 }, position: null,
+      params: { ...params, entry_sma_slope_bars: 200 }, now, crsi_samples: [{ ts: now - 3600, crsi: 5 }] });
+    expect(d.action).toBe('HOLD');
+  });
+
+  it('фильтр режима: MA растёт → вход разрешён (OPEN_LONG)', () => {
+    // Растущая серия → MA200 растёт → наклонный фильтр пропускает вход.
+    const bars = candles(rising_series());
+    const now = bars[bars.length - 1]!.ts + 60;
+    const live = bars[bars.length - 1]!.c;
+    const d = no_stop_dca.decide({ candles: bars, quote: { bid: live - 0.5, ask: live }, position: null,
+      params: { ...params, entry_sma_slope_bars: 200 }, now, crsi_samples: [{ ts: now - 3600, crsi: 5 }] });
+    expect(d.action).toBe('OPEN_LONG');
+  });
+
+  it('фильтр режима не задан → наклон не проверяется (падающая серия всё равно даёт вход)', () => {
+    // falling_series: MA падает; без фильтра режима вход должен пройти (контроль невакуумности).
+    const bars = candles(falling_series());
+    const now = bars[bars.length - 1]!.ts + 60;
+    const live = bars[bars.length - 1]!.c;
+    const d = no_stop_dca.decide({ candles: bars, quote: { bid: live - 0.5, ask: live }, position: null,
+      params, now, crsi_samples: [{ ts: now - 3600, crsi: 5 }] });
+    expect(d.action).toBe('OPEN_LONG');
+  });
+
+  it('фильтр режима: падающая серия → OPEN_LONG подавлен → HOLD', () => {
+    const bars = candles(falling_series());
+    const now = bars[bars.length - 1]!.ts + 60;
+    const live = bars[bars.length - 1]!.c;
+    const d = no_stop_dca.decide({ candles: bars, quote: { bid: live - 0.5, ask: live }, position: null,
+      params: { ...params, entry_sma_slope_bars: 200 }, now, crsi_samples: [{ ts: now - 3600, crsi: 5 }] });
+    expect(d.action).toBe('HOLD');
   });
 });

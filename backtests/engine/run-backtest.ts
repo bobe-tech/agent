@@ -1,4 +1,5 @@
 import { run_trade_tick } from '../../core/application/trade-tick.js';
+import { history_limit } from '../../core/application/history-window.js';
 import { no_stop_dca } from '../../core/domain/strategy/no-stop-dca.js';
 import { TestExchange } from '../../core/infra/exchange/test-exchange.js';
 import { H1Builder } from './h1-builder.js';
@@ -26,6 +27,10 @@ export async function run_backtest(input: BacktestInput): Promise<BacktestResult
   const store = new MemoryStore();
   const deps = build_backtest_deps({ pair: input.pair, params: input.params, exchange, store });
   const h1 = new H1Builder();
+  // Окно истории строго как в live (tick.ts): стратегия видит только последние history_window баров.
+  // Без этого дневной ATR/ADX/CRSI (сглаживание Уайлдера) считались бы по всей истории и расходились с
+  // боевыми решениями; заодно снимает O(n²) — compute_features работает по ограниченному окну.
+  const history_window = history_limit(no_stop_dca);
   let active_from = 0; // ts первого активного тика (конец прогрева); 0 — прогрев не закончился
 
   for (const minute of input.candles) {
@@ -33,7 +38,7 @@ export async function run_backtest(input: BacktestInput): Promise<BacktestResult
     // Нужен хотя бы один ЗАКРЫТЫЙ H1-бар (последний — формирующийся), иначе compute_features бросит.
     if (bars.length < 2) continue;
 
-    deps.candles = bars;
+    deps.candles = bars.length > history_window ? bars.slice(-history_window) : bars;
     deps.now = minute.ts + 60; // конец минуты: формирующийся бар ещё не закрыт → живой CRSI/high_24h
     exchange.set_mark(input.pair, minute.c);
 

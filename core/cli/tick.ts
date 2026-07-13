@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { run_trade_tick, type TradeTickDeps } from '../application/trade-tick.js';
+import { history_limit } from '../application/history-window.js';
 import { no_stop_dca, type NoStopDcaParams } from '../domain/strategy/no-stop-dca.js';
 import { DEFAULT_NO_STOP_DCA_PARAMS as DEFAULT_PARAMS } from '../domain/strategy/default-params.js';
 import { StrategyRegistry } from '../domain/strategy/registry.js';
@@ -29,9 +30,8 @@ const PG_REPOS: TickRepositories = {
 // (core/domain/strategy/default-params.ts) как DEFAULT_PARAMS — нужны build_tick_deps, когда конфиг
 // ещё не загружен из БД (например, в smoke-тесте). main() перетирает их активной версией из таблицы params.
 
-// Запас истории: дневной ATR-14 требует ≥15 закрытых суток (~360 H1-баров), CRSI rank_period — ещё запас.
-// Берём максимум из required_history стратегии и 720 (≈30 суток H1), чтобы ADD на avg2 точно сработал.
-const HISTORY_LIMIT = Math.max(no_stop_dca.required_history, 720);
+// Запас истории H1-баров — единый источник (history_limit), общий с бэктестом (см. history-window.ts).
+const HISTORY_LIMIT = history_limit(no_stop_dca);
 
 // Издержки paper-trading (TestExchange) из env с реалистичными дефолтами: спред 10 bps (0.1%, половина
 // в каждую сторону от метки → ask≠bid), комиссия и проскальзывание по умолчанию выключены. Сам дефолт

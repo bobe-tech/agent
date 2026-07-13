@@ -32,3 +32,23 @@ export function young_series(dip_tail: number[]): number[] {
 export const shallow_dip = [98, 96, 93, 90, 88, 89.5];
 // Хвост глубокого провала: live_close=70, hv≈5.48, dv≈2.49, текущий live crsi≈66.7 (≥ crsi_buy).
 export const deep_dip = [95, 90, 83, 75, 68, 70];
+
+// Длинная РАСТУЩАЯ серия (дрейф вверх → MA200 растёт) с провалом-отскоком в хвосте.
+// Для теста фильтра режима по наклону MA: наклон положительный → вход разрешён.
+export function rising_series(): number[] {
+  const closes: number[] = [];
+  for (let i = 0; i < 414; i++) closes.push(80 + i * 0.1 + (i % 2 === 0 ? 0 : 0.3));
+  const base = closes[closes.length - 1]!; // ≈121
+  closes.push(base - 3, base - 6, base - 8, base - 10, base - 4); // провал и отскок (форм. бар)
+  return closes;
+}
+
+// Длинная ПАДАЮЩАЯ серия (дрейф вниз → MA200 падает) с провалом-отскоком в хвосте.
+// Для теста фильтра режима по наклону MA: наклон отрицательный → вход подавлен.
+export function falling_series(): number[] {
+  const closes: number[] = [];
+  for (let i = 0; i < 414; i++) closes.push(120 - i * 0.1 + (i % 2 === 0 ? 0 : 0.3));
+  const base = closes[closes.length - 1]!; // ≈79
+  closes.push(base - 3, base - 6, base - 8, base - 10, base - 4);
+  return closes;
+}
