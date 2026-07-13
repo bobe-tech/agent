@@ -72,4 +72,17 @@ describe('getDepositBases', () => {
       expect(result.byPair['TEST2/USDT']).toBe(200);
     });
   });
+
+  it('SMC config with deposit_usd → base = deposit (не сумма sizes_usd)', async () => {
+    await withTestTx(async () => {
+      await query(`UPDATE params SET is_active = false WHERE pair = 'TEST3/USDT'`);
+      // deposit_usd задан и есть sizes_usd — база должна взяться из депозита.
+      await query(
+        `INSERT INTO params (pair, is_active, config, source)
+         VALUES ('TEST3/USDT', true, '{"strategy":"smc","side_mode":"both","deposit_usd":10000,"sizes_usd":[20,30,50]}'::jsonb, 'seed')`,
+      );
+      const result = await getDepositBases();
+      expect(result.byPair['TEST3/USDT']).toBe(10000);
+    });
+  });
 });

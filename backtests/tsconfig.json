@@ -12,5 +12,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["engine", "adapters", "metrics", "io", "persistence", "cli", "tests"]
+  "include": ["engine", "io", "persistence", "cli", "tests"]
 }

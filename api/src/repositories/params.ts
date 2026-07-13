@@ -30,17 +30,26 @@ export async function getActiveVersions(): Promise<Record<string, number>> {
   return Object.fromEntries(rows.map((r) => [r.pair, r.version]));
 }
 
-// Capital base for ROI/APR = sum of sizes_usd of the pair's active ladder (e.g. [20,30,50] → 100).
-// Returns the base per pair and the total (portfolio). Reacts to changes in sizes_usd in params.config.
+// Capital base for ROI/APR per pair.
+// Для SMC база = депозит бэктеста (config.deposit_usd), для легаси DCA — сумма лестницы
+// sizes_usd × число сторон (side_mode==='both' → 2). Returns the base per pair and the total (portfolio).
 export async function getDepositBases(): Promise<{ byPair: Record<string, number>; total: number }> {
-  const { rows } = await query<{ pair: string; config: { sizes_usd?: number[]; side_mode?: string } }>(
-    'SELECT pair, config FROM params WHERE is_active',
-  );
+  const { rows } = await query<{
+    pair: string;
+    config: { sizes_usd?: number[]; side_mode?: string; deposit_usd?: number };
+  }>('SELECT pair, config FROM params WHERE is_active');
   const byPair: Record<string, number> = {};
   for (const r of rows) {
-    const sizes = Array.isArray(r.config?.sizes_usd) ? r.config.sizes_usd : [];
-    const sides = r.config?.side_mode === 'both' ? 2 : 1;
-    byPair[r.pair] = sizes.reduce((s, v) => s + (Number(v) || 0), 0) * sides;
+    const deposit = Number(r.config?.deposit_usd);
+    if (deposit > 0) {
+      // SMC (и любой конфиг с явным депозитом): база = депозит.
+      byPair[r.pair] = deposit;
+    } else {
+      // Легаси DCA: база = сумма лестницы sizes_usd × число сторон.
+      const sizes = Array.isArray(r.config?.sizes_usd) ? r.config.sizes_usd : [];
+      const sides = r.config?.side_mode === 'both' ? 2 : 1;
+      byPair[r.pair] = sizes.reduce((s, v) => s + (Number(v) || 0), 0) * sides;
+    }
   }
   const total = Object.values(byPair).reduce((s, v) => s + v, 0);
   return { byPair, total };

@@ -12,5 +12,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["domain", "application", "infra", "cli", "tests", "config.ts"]
+  "include": ["domain", "infra", "cli", "tests", "config.ts"]
 }

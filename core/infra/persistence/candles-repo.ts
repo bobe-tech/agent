@@ -1,5 +1,5 @@
 // Чтение свечей из БД (порт readCandles из core/candles-store.js → доменный Candle[]).
-import { query } from './db.js';
+import { query } from '../../db.js';
 import type { Candle } from '../../domain/market/types.js';
 
 interface CandleRow {

@@ -1,0 +1,18 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`smc-backtest golden (ETH 1m slice) > снапшот сводки и сделок первого прогона 1`] = `
+{
+  "avg_hold_bars": "37.00000000",
+  "avg_r": "0.51108278",
+  "max_drawdown_pct": "1.16373615",
+  "pnl_pct": "0.85410438",
+  "pnl_usd": "85.41043768",
+  "trades": [
+    "1748786400 LONG entry 2502.99000000 stop 2466.09144000 exits 2 pnl 22.45317494 R 0.22453175",
+    "1748823300 SHORT entry 2530.41000000 stop 2550.33779000 exits 3 pnl 62.95726274 R 0.79763382",
+  ],
+  "trades_total": 2,
+  "win_rate_pct": "100.00000000",
+  "wins": 2,
+}
+`;

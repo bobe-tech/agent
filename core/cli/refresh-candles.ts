@@ -4,7 +4,7 @@
 // путь запроса отвязан от Binance (никаких 429/502 у пользователя).
 // Запуск: npm run candles:refresh
 import { fileURLToPath } from 'node:url';
-import { createPool, getPool } from '../infra/persistence/db.js';
+import { createPool, getPool } from '../db.js';
 import { fetch_candles } from '../infra/market-data/binance.js';
 import { upsert_candles, prune_old_candles } from '../infra/persistence/candles-repo.js';
 import { list_pairs, get_pair_cfg } from '../config.js';
