@@ -34,6 +34,8 @@ export interface OrderBlock {
   created_ts: number;        // ts бара подтверждения ОБ
   extreme: Dec;              // экстремум свипа/импульса — хай снятия для short / лой для long; для стопа «за свипом»
   from_range: boolean;       // зона от границы боковика — Spring/UTAD, освобождается от фильтра тренда
+  setup_type: string;        // тип сетапа: 'order_block' | 'spring' | 'utad'
+  confirmations: string[];   // теги-подтверждения, собранные при формировании зоны
 }
 
 // Боковик (range): границы из кластеров близких свингов.
@@ -49,6 +51,7 @@ export interface RangeParams {
   range_tolerance: Dec;  // допуск близости цен кластера, доля цены
   min_touches: number;   // мин. число касаний границы для валидного кластера
   swing_lookback: number;// сколько последних свингов держим по типу
+  enabled: boolean;      // тоггл: включён ли детектор боковика (Spring/UTAD)
 }
 
 export interface LiquidityParams {
@@ -62,4 +65,5 @@ export interface OrderBlockParams {
   ob_max_pct: Dec;           // макс. размер ОБ (дефолт 0.06)
   ob_zone_mode: 'candle' | 'level_to_extreme';
   min_swept_swing_count: number; // мин. swing_count снятого уровня для валидности ОБ; 1 = без фильтра значимости, ≥2 = требовать кластер EQH/EQL
+  enabled: boolean;          // тоггл: включён ли детектор ордерблоков
 }

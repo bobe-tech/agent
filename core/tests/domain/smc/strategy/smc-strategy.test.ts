@@ -10,14 +10,14 @@ import type { SmcCandle } from '../../../../domain/smc/market/types.js';
 const P: StrategyParams = {
   risk_pct: Big('0.01'), return_window_hours: 24, stop_buffer_pct: Big('0.001'),
   tp_r_multiples: [Big(1), Big(2), Big(3)], tp_fractions: [Big(1).div(3), Big(1).div(3), Big(1).div(3)],
-  require_htf_trend_alignment: false, stop_mode: 'ob_edge',
+  require_htf_trend_alignment: false, stop_mode: 'ob_edge', min_confirmations: 0,
 };
 const m = (ts: number, o: number, h: number, l: number, c: number, v = 1): SmcCandle =>
   ({ ts, o: Big(o), h: Big(h), l: Big(l), c: Big(c), v: Big(v) });
 const shortOb = (created_ts = 0): OrderBlock => ({
   direction: 'short', top: Big(100), bottom: Big(95), ob_bar_ts: created_ts,
   swept_level_price: Big(99), sweep_ts: created_ts, impulse_pct: Big('0.02'), created_ts,
-  extreme: Big(100), from_range: false,
+  extreme: Big(100), from_range: false, setup_type: 'order_block', confirmations: [],
 });
 const bosDown = (ts: number): BosEvent =>
   ({ direction: 'down', broken_price: Big(96), broken_swing_ts: ts - 900, ts, close: Big(0) });
@@ -100,7 +100,7 @@ describe('SmcStrategy', () => {
     const longOb: OrderBlock = {
       direction: 'long', top: Big(105), bottom: Big(100), ob_bar_ts: 0,
       swept_level_price: Big(101), sweep_ts: 0, impulse_pct: Big('0.02'), created_ts: 0,
-      extreme: Big(100), from_range: false,
+      extreme: Big(100), from_range: false, setup_type: 'order_block', confirmations: [],
     };
     const bosUp = (ts: number): BosEvent =>
       ({ direction: 'up', broken_price: Big(104), broken_swing_ts: ts - 900, ts, close: Big(0) });
@@ -121,12 +121,12 @@ describe('SmcStrategy', () => {
     const ob1: OrderBlock = {
       direction: 'short', top: Big(100), bottom: Big(95), ob_bar_ts: 0,
       swept_level_price: Big(99), sweep_ts: 0, impulse_pct: Big('0.02'), created_ts: 0,
-      extreme: Big(100), from_range: false,
+      extreme: Big(100), from_range: false, setup_type: 'order_block', confirmations: [],
     };
     const ob2: OrderBlock = {
       direction: 'short', top: Big(101), bottom: Big(96), ob_bar_ts: 900,
       swept_level_price: Big(100), sweep_ts: 900, impulse_pct: Big('0.02'), created_ts: 900,
-      extreme: Big(101), from_range: false,
+      extreme: Big(101), from_range: false, setup_type: 'order_block', confirmations: [],
     };
     s.register_ob(ob1);
     s.register_ob(ob2);
@@ -172,7 +172,7 @@ describe('SmcStrategy', () => {
     const longRangeOb: OrderBlock = {
       direction: 'long', top: Big(100), bottom: Big(95), ob_bar_ts: 0,
       swept_level_price: Big(95), sweep_ts: 0, impulse_pct: Big(0), created_ts: 0,
-      extreme: Big(94), from_range: true,
+      extreme: Big(94), from_range: true, setup_type: 'spring', confirmations: [],
     };
     s.register_ob(longRangeOb);
     s.on_15m_bar(m(900, 97, 99, 96, 98), null);           // вход в зону
@@ -194,5 +194,31 @@ describe('SmcStrategy', () => {
     expect(t).toHaveLength(1);
     expect(t[0]!.exits.at(-1)!.reason).toBe('stop');
     expect(t[0]!.initial_stop.toNumber()).toBeCloseTo(102.102); // extreme 102 * 1.001
+  });
+
+  it('метаданные: сделка несёт setup_type и confirmations (+trend_aligned)', () => {
+    const exchange = new FuturesExchange({ start_cash: Big(10000) });
+    const s = new SmcStrategy({ exchange, params: P });
+    s.register_ob(shortOb(0));
+    s.set_htf_trend('down');                          // шорт по тренду down → trend_aligned
+    s.on_15m_bar(m(900, 97, 99, 96, 98), null);       // цена вошла в зону
+    s.on_15m_bar(m(1800, 97, 98, 95, 96), bosDown(1800)); // слом → вход
+    s.on_15m_bar(m(2700, 99, 101, 98, 100), null);    // стоп → закрытие сделки
+    const t = s.trades();
+    expect(t).toHaveLength(1);
+    expect(t[0]!.setup_type).toBe('order_block');
+    expect(t[0]!.confirmations).not.toContain('order_block'); // базовый тип — в setup_type, не в confirmations
+    expect(t[0]!.confirmations).toContain('trend_aligned');
+  });
+
+  it('конфлюенс-гейт: min_confirmations 5 → подтверждений мало → входа нет', () => {
+    const params: StrategyParams = { ...P, min_confirmations: 5 };
+    const exchange = new FuturesExchange({ start_cash: Big(10000) });
+    const s = new SmcStrategy({ exchange, params });
+    s.register_ob(shortOb(0));
+    s.set_htf_trend('down');                          // даже с trend_aligned всего 1 доп. подтверждение
+    s.on_15m_bar(m(900, 97, 99, 96, 98), null);
+    s.on_15m_bar(m(1800, 97, 98, 95, 96), bosDown(1800));
+    expect(exchange.position()).toBeNull();
   });
 });

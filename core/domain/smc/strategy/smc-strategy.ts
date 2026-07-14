@@ -25,6 +25,8 @@ interface TradePlan {
   realized: Dec;
   entry_fee: Dec;
   exits: TradeExit[];
+  setup_type: string;
+  confirmations: string[];
 }
 
 export interface SmcStrategyDeps { exchange: FuturesExchange; params: StrategyParams; }
@@ -91,11 +93,17 @@ export class SmcStrategy {
   }
 
   trades(): Trade[] {
-    return this.done.map((t) => ({ ...t, tp_prices: [...t.tp_prices], exits: t.exits.map((e) => ({ ...e })) }));
+    return this.done.map((t) => ({ ...t, tp_prices: [...t.tp_prices], exits: t.exits.map((e) => ({ ...e })), confirmations: [...t.confirmations] }));
   }
 
   private enter(ob: OrderBlock, bar: SmcCandle): void {
     const side: Side = ob.direction === 'short' ? 'SHORT' : 'LONG';
+    // конфлюенс-гейт: подтверждения зоны + trend_aligned при согласии с трендом HTF
+    const confirmations = [...ob.confirmations];
+    if (ob.direction === 'short' ? this.htf_trend === 'down' : this.htf_trend === 'up') {
+      confirmations.push('trend_aligned');
+    }
+    if (confirmations.length < this.params.min_confirmations) return;
     const entry = bar.c;
     const buf = this.params.stop_buffer_pct;
     // стоп: 'sweep_extreme' — за экстремумом свипа (курс), иначе 'ob_edge' — за краем свечи-ОБ
@@ -114,6 +122,7 @@ export class SmcStrategy {
       side, entry_ts: bar.ts, entry_price: entry, initial_stop: stop, stop, be_moved: false,
       tp_prices, tp_filled: tp_prices.map(() => false), size, remaining: size,
       risk_usd: size.times(R), realized: Big(0), entry_fee: fill.fee, exits: [],
+      setup_type: ob.setup_type, confirmations,
     };
     this.active_obs = this.active_obs.filter((a) => a.ob !== ob);
   }
@@ -160,6 +169,7 @@ export class SmcStrategy {
       side: p.side, entry_ts: p.entry_ts, entry_price: p.entry_price, initial_stop: p.initial_stop,
       tp_prices: [...p.tp_prices], exits: p.exits.map((e) => ({ ...e })),
       pnl_usd: net, r_multiple: p.risk_usd.gt(0) ? net.div(p.risk_usd) : Big(0), closed_ts: ts,
+      setup_type: p.setup_type, confirmations: [...p.confirmations],
     });
     this.plan = null;
   }

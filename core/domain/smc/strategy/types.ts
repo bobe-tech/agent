@@ -9,6 +9,7 @@ export interface StrategyParams {
   tp_fractions: Dec[];         // дефолт [1/3, 1/3, 1/3]
   require_htf_trend_alignment: boolean;    // не входить против тренда HTF — курс
   stop_mode: 'ob_edge' | 'sweep_extreme'; // стоп за краем свечи-ОБ или за экстремумом свипа
+  min_confirmations: number;               // мин. число подтверждений для входа (курс: «3–5 плюсов»)
 }
 
 export interface TradeExit {
@@ -28,4 +29,6 @@ export interface Trade {
   pnl_usd: Dec;
   r_multiple: Dec;
   closed_ts: number;
+  setup_type: string;        // тип сетапа зоны-источника входа
+  confirmations: string[];   // теги-подтверждения, собранные на входе (+trend_aligned)
 }

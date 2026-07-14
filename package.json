@@ -24,6 +24,7 @@
     "api:start": "node --env-file=.env --import tsx api/src/index.ts",
     "candles:refresh": "node --env-file-if-exists=.env --import tsx core/cli/refresh-candles.ts",
     "smc:backtest": "node --env-file-if-exists=.env --import tsx backtests/cli/smc-backtest.ts",
+    "smc:analyze": "node --env-file-if-exists=.env --import tsx backtests/cli/smc-analyze.ts",
     "front:dev": "vite front",
     "front:build": "vite build front",
     "front:preview": "vite preview front",

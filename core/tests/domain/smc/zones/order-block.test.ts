@@ -4,7 +4,7 @@ import { OrderBlockDetector } from '../../../../domain/smc/zones/order-block.js'
 import type { OrderBlockParams, SweepEvent, LiquidityLevel } from '../../../../domain/smc/zones/types.js';
 import type { SmcCandle } from '../../../../domain/smc/market/types.js';
 
-const P: OrderBlockParams = { impulse_min_pct: Big('0.01'), impulse_max_bars: 5, ob_max_pct: Big('0.06'), ob_zone_mode: 'candle', min_swept_swing_count: 1 };
+const P: OrderBlockParams = { impulse_min_pct: Big('0.01'), impulse_max_bars: 5, ob_max_pct: Big('0.06'), ob_zone_mode: 'candle', min_swept_swing_count: 1, enabled: true };
 const m = (ts: number, o: number, h: number, l: number, c: number, v = 1): SmcCandle => ({ ts, o: Big(o), h: Big(h), l: Big(l), c: Big(c), v: Big(v) });
 const lvl = (kind: 'high' | 'low', price: number, swing_count = 2): LiquidityLevel =>
   ({ kind, price: Big(price), ts_first: 0, ts_last: 0, swing_count, equal: true, swept: true, swept_ts: 0 });
@@ -29,6 +29,10 @@ describe('OrderBlockDetector', () => {
     expect(out[0]!.bottom.eq(1003)).toBe(true);
     // экстремум свипа/импульса = бегущий макс high с момента свипа = 1010
     expect(out[0]!.extreme.eq(1010)).toBe(true);
+    // метаданные сетапа: тип order_block в setup_type; confirmations — только доп. конфлюенс significant_liquidity (снят EQH-кластер, equal=true)
+    expect(out[0]!.setup_type).toBe('order_block');
+    expect(out[0]!.confirmations).not.toContain('order_block'); // базовый тип не дублируется в confirmations
+    expect(out[0]!.confirmations).toContain('significant_liquidity');
   });
 
   it('режим level_to_extreme: медвежий ОБ = [уровень..вершина]', () => {
@@ -104,5 +108,14 @@ describe('OrderBlockDetector', () => {
     const out = d.push_closed_bar(m(120, 1008, 1009, 990, 992), []);
     expect(out).toHaveLength(1);
     expect(out[0]).toMatchObject({ direction: 'short' });
+  });
+
+  it('enabled:false → детектор отключён, ОБ не создаётся даже при валидном свипе+импульсе', () => {
+    const d = new OrderBlockDetector({ ...P, enabled: false });
+    d.push_closed_bar(m(0, 1000, 1005, 998, 1004), []);
+    const sweptBar = m(60, 1004, 1010, 1003, 1009);
+    d.push_closed_bar(sweptBar, [sweep('high', 1006, sweptBar)]);
+    const out = d.push_closed_bar(m(120, 1008, 1009, 990, 992), []); // валидный импульс
+    expect(out).toHaveLength(0);
   });
 });

@@ -12,7 +12,7 @@ import type { LiquidityParams, OrderBlockParams, OrderBlock, SweepEvent } from '
 
 const SP: StructureParams = { fractal_wing: 2, min_gap_bars: 3 };
 const LP: LiquidityParams = { eqh_tolerance: Big('0.0015'), liquidity_lookback: 10 };
-const OP: OrderBlockParams = { impulse_min_pct: Big('0.01'), impulse_max_bars: 5, ob_max_pct: Big('0.06'), ob_zone_mode: 'candle', min_swept_swing_count: 1 };
+const OP: OrderBlockParams = { impulse_min_pct: Big('0.01'), impulse_max_bars: 5, ob_max_pct: Big('0.06'), ob_zone_mode: 'candle', min_swept_swing_count: 1, enabled: true };
 const csv = readFileSync(new URL('../fixtures/eth-1m-slice.csv', import.meta.url), 'utf8');
 
 // Композиция слой1 → слой2 на 1ч-барах. Возвращает финальные уровни, свипы и ордерблоки.

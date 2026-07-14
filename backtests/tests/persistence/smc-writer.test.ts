@@ -25,6 +25,8 @@ function make_short_trade(): Trade {
     pnl_usd: Big('25'),
     r_multiple: Big('0.5'),
     closed_ts: 1_700_001_200,
+    setup_type: 'order_block',
+    confirmations: ['order_block'],
   };
 }
 

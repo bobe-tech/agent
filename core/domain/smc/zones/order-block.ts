@@ -11,6 +11,7 @@ interface Pending {
   extreme: Dec;            // бегущий экстремум: макс high (short) / мин low (long) с момента свипа
   extreme_index: number;
   bars_since: number;      // баров прошло с момента последней вершины экстремума
+  swept_equal: boolean;    // снятый уровень был EQH/EQL (кластер) — для тега значимой ликвидности
 }
 
 // Детектор ордерблоков: после свипа ликвидности ждёт импульс в обратную сторону и фиксирует
@@ -27,6 +28,7 @@ export class OrderBlockDetector {
 
   // Подать закрытый бар и свипы, случившиеся на этом баре (из LiquidityTracker.check_sweeps).
   push_closed_bar(bar: SmcCandle, sweeps: SweepEvent[]): OrderBlock[] {
+    if (!this.params.enabled) return [];
     const index = this.count++;
     this.buf.push({ bar, index });
     if (this.buf.length > this.buf_max) this.buf.shift();
@@ -53,6 +55,7 @@ export class OrderBlockDetector {
       this.pending.push({
         direction, level_price: s.level.price, sweep_ts: s.ts,
         extreme: direction === 'short' ? bar.h : bar.l, extreme_index: index, bars_since: 0,
+        swept_equal: s.level.equal,
       });
     }
 
@@ -106,6 +109,9 @@ export class OrderBlockDetector {
       impulse_pct: disp, created_ts: bar.ts,
       extreme: p.extreme, // бегущий экстремум ожидания = экстремум свипа/импульса
       from_range: false,  // обычный ОБ — не из боковика (границы боковика ставит RangeDetector)
+      setup_type: 'order_block',
+      // confirmations — только доп. конфлюенсы поверх базового сетапа (тип сетапа — в setup_type)
+      confirmations: p.swept_equal ? ['significant_liquidity'] : [],
     };
   }
 }

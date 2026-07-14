@@ -5,7 +5,7 @@ import type { RangeParams } from '../../../../domain/smc/zones/types.js';
 import type { Swing } from '../../../../domain/smc/structure/types.js';
 import type { SmcCandle } from '../../../../domain/smc/market/types.js';
 
-const P: RangeParams = { range_tolerance: Big('0.005'), min_touches: 2, swing_lookback: 10 };
+const P: RangeParams = { range_tolerance: Big('0.005'), min_touches: 2, swing_lookback: 10, enabled: true };
 const sw = (kind: 'high' | 'low', price: number, ts: number): Swing => ({ kind, label: null, price: Big(price), bar_index: 0, ts });
 const m = (ts: number, o: number, h: number, l: number, c: number, v = 1): SmcCandle => ({ ts, o: Big(o), h: Big(h), l: Big(l), c: Big(c), v: Big(v) });
 
@@ -45,6 +45,8 @@ describe('RangeDetector', () => {
     expect(out[0]!.extreme.eq(Big('89.5'))).toBe(true);
     expect(out[0]!.bottom.eq(Big('89.5'))).toBe(true);
     expect(out[0]!.top.eq(90)).toBe(true);
+    expect(out[0]!.setup_type).toBe('spring');
+    expect(out[0]!.confirmations).toHaveLength(0); // базовый тип spring — в setup_type, confirmations без доп. конфлюенсов
   });
 
   it('UTAD: фитиль выше верха + закрытие внутрь → short-зона from_range, extreme=high', () => {
@@ -55,6 +57,8 @@ describe('RangeDetector', () => {
     expect(out[0]!.extreme.eq(101)).toBe(true);
     expect(out[0]!.top.eq(101)).toBe(true);
     expect(out[0]!.bottom.eq(Big('100.3'))).toBe(true);
+    expect(out[0]!.setup_type).toBe('utad');
+    expect(out[0]!.confirmations).toHaveLength(0); // базовый тип utad — в setup_type, confirmations без доп. конфлюенсов
   });
 
   it('пробой телом за границу → боковик сломан, зон нет', () => {
@@ -69,5 +73,15 @@ describe('RangeDetector', () => {
     d.check(m(340, 91, 92, 89.5, 91));       // Spring 1 → зона
     const out2 = d.check(m(400, 91, 92, 89.4, 91)); // снова свип низа
     expect(out2).toHaveLength(0);
+  });
+
+  it('enabled:false → детектор отключён, зон нет даже при валидном Spring', () => {
+    const d = new RangeDetector({ ...P, enabled: false });
+    d.add_swing(sw('high', 100, 100));
+    d.add_swing(sw('low', 90, 160));
+    d.add_swing(sw('high', 100.3, 220));
+    d.add_swing(sw('low', 90.2, 280));
+    const out = d.check(m(340, 91, 92, 89.5, 91)); // валидный Spring
+    expect(out).toHaveLength(0);
   });
 });

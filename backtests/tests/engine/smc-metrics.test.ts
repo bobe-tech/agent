@@ -6,6 +6,7 @@ import type { Trade } from '../../../core/domain/smc/strategy/types.js';
 const trade = (pnl: number, r: number, entry_ts: number, closed_ts: number): Trade => ({
   side: 'SHORT', entry_ts, entry_price: Big(100), initial_stop: Big(104), tp_prices: [], exits: [],
   pnl_usd: Big(pnl), r_multiple: Big(r), closed_ts,
+  setup_type: 'order_block', confirmations: ['order_block'],
 });
 
 describe('compute_smc_summary', () => {

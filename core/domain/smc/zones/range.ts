@@ -30,6 +30,7 @@ export class RangeDetector {
   // На закрытом баре: инвалидация боковика телом; иначе — Spring/UTAD-зоны.
   check(bar: SmcCandle): OrderBlock[] {
     const out: OrderBlock[] = [];
+    if (!this.params.enabled) return out;
     if (!this.range) return out;
     if (bar.c.gt(this.range.top) || bar.c.lt(this.range.bottom)) {
       this.range = null; this.top_triggered = false; this.bottom_triggered = false;
@@ -50,6 +51,9 @@ export class RangeDetector {
     return {
       direction, top, bottom, ob_bar_ts: ts, swept_level_price: swept,
       sweep_ts: ts, impulse_pct: Big(0), created_ts: ts, extreme, from_range: true,
+      setup_type: direction === 'long' ? 'spring' : 'utad',
+      // confirmations — только доп. конфлюенсы поверх базового сетапа (тип сетапа — в setup_type)
+      confirmations: [],
     };
   }
 
