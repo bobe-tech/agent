@@ -1,7 +1,7 @@
 import Big from 'big.js';
 import type { SmcCandle } from '../market/types.js';
 import type { BosEvent, Trend } from '../structure/types.js';
-import type { OrderBlock } from '../zones/types.js';
+import type { OrderBlock, FVG } from '../zones/types.js';
 import type { FuturesExchange } from '../exchange/futures-exchange.js';
 import type { Side } from '../exchange/types.js';
 import type { Dec } from '../decimal.js';
@@ -40,6 +40,7 @@ export class SmcStrategy {
   private plan: TradePlan | null = null;
   private readonly done: Trade[] = [];
   private htf_trend: Trend = 'undefined';
+  private active_fvgs: FVG[] = [];
 
   constructor(deps: SmcStrategyDeps) {
     this.exchange = deps.exchange;
@@ -48,6 +49,9 @@ export class SmcStrategy {
 
   // Бэктест обновляет тренд HTF на закрытии 1ч-бара.
   set_htf_trend(trend: Trend): void { this.htf_trend = trend; }
+
+  // Бэктест обновляет набор активных FVG на закрытии 1ч-бара.
+  set_active_fvgs(fvgs: FVG[]): void { this.active_fvgs = fvgs; }
 
   register_ob(ob: OrderBlock): void {
     this.active_obs.push({
@@ -103,6 +107,11 @@ export class SmcStrategy {
     if (ob.direction === 'short' ? this.htf_trend === 'down' : this.htf_trend === 'up') {
       confirmations.push('trend_aligned');
     }
+    // FVG-конфлюенс: активный имбаланс той же стороны, чьё формирование пересекается с окном импульса ОБ.
+    const want_fvg = ob.direction === 'long' ? 'bull' : 'bear';
+    const fvg_hit = this.active_fvgs.some((f) =>
+      f.direction === want_fvg && f.ts_start <= ob.created_ts && f.ts_end >= ob.sweep_ts);
+    if (fvg_hit) confirmations.push('fvg');
     if (confirmations.length < this.params.min_confirmations) return;
     const entry = bar.c;
     const buf = this.params.stop_buffer_pct;

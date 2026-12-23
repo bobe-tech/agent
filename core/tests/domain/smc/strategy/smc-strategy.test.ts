@@ -3,7 +3,7 @@ import Big from 'big.js';
 import { SmcStrategy } from '../../../../domain/smc/strategy/smc-strategy.js';
 import type { StrategyParams } from '../../../../domain/smc/strategy/types.js';
 import { FuturesExchange } from '../../../../domain/smc/exchange/futures-exchange.js';
-import type { OrderBlock } from '../../../../domain/smc/zones/types.js';
+import type { OrderBlock, FVG } from '../../../../domain/smc/zones/types.js';
 import type { BosEvent } from '../../../../domain/smc/structure/types.js';
 import type { SmcCandle } from '../../../../domain/smc/market/types.js';
 
@@ -220,5 +220,32 @@ describe('SmcStrategy', () => {
     s.on_15m_bar(m(900, 97, 99, 96, 98), null);
     s.on_15m_bar(m(1800, 97, 98, 95, 96), bosDown(1800));
     expect(exchange.position()).toBeNull();
+  });
+
+  it('FVG-конфлюенс: активный медвежий FVG для short-ОБ → тег fvg', () => {
+    const exchange = new FuturesExchange({ start_cash: Big(10000) });
+    const s = new SmcStrategy({ exchange, params: P });
+    s.register_ob(shortOb(0));
+    // медвежий FVG, чьё формирование пересекается с окном ОБ [sweep_ts=0 .. created_ts=0]
+    const fvg: FVG = { direction: 'bear', top: Big(99), bottom: Big(97), ts_start: 0, ts_end: 900, mitigated: false };
+    s.set_active_fvgs([fvg]);
+    s.on_15m_bar(m(900, 97, 99, 96, 98), null);            // вход в зону
+    s.on_15m_bar(m(1800, 97, 98, 95, 96), bosDown(1800));  // слом → вход
+    expect(s.trades()).toHaveLength(0);                    // позиция ещё открыта (не закрыта)
+    // тег виден в активной позиции только после закрытия; проверим через закрытие по TP/стопу:
+    s.on_15m_bar(m(2700, 95, 96, 83, 84), null);           // проходит все TP → закрытие
+    expect(s.trades()[0]!.confirmations).toContain('fvg');
+  });
+
+  it('FVG противоположной стороны (bull для short-ОБ) → тега fvg нет', () => {
+    const exchange = new FuturesExchange({ start_cash: Big(10000) });
+    const s = new SmcStrategy({ exchange, params: P });
+    s.register_ob(shortOb(0));
+    const fvg: FVG = { direction: 'bull', top: Big(99), bottom: Big(97), ts_start: 0, ts_end: 900, mitigated: false };
+    s.set_active_fvgs([fvg]);
+    s.on_15m_bar(m(900, 97, 99, 96, 98), null);
+    s.on_15m_bar(m(1800, 97, 98, 95, 96), bosDown(1800));
+    s.on_15m_bar(m(2700, 95, 96, 83, 84), null);           // закрытие
+    expect(s.trades()[0]!.confirmations).not.toContain('fvg');
   });
 });

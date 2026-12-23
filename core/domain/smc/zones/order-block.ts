@@ -103,6 +103,8 @@ export class OrderBlockDetector {
     }
     if (top.minus(bottom).div(bottom).gt(this.params.ob_max_pct)) return null; // слишком большой ОБ
 
+    const confirmations: string[] = p.swept_equal ? ['significant_liquidity'] : [];
+
     return {
       direction: p.direction, top, bottom, ob_bar_ts: ob_bar.ts,
       swept_level_price: p.level_price, sweep_ts: p.sweep_ts,
@@ -111,7 +113,7 @@ export class OrderBlockDetector {
       from_range: false,  // обычный ОБ — не из боковика (границы боковика ставит RangeDetector)
       setup_type: 'order_block',
       // confirmations — только доп. конфлюенсы поверх базового сетапа (тип сетапа — в setup_type)
-      confirmations: p.swept_equal ? ['significant_liquidity'] : [],
+      confirmations,
     };
   }
 }

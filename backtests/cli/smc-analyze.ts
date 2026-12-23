@@ -17,13 +17,14 @@ const bt_input: Omit<SmcBacktestInput, 'candles'> = {
     risk_pct: Big('0.01'), return_window_hours: 24, stop_buffer_pct: Big('0.001'),
     tp_r_multiples: [Big(1), Big(2), Big(3)],
     tp_fractions: [Big(1).div(3), Big(1).div(3), Big(1).div(3)],
-    require_htf_trend_alignment: true, stop_mode: 'sweep_extreme', min_confirmations: 0,
+    require_htf_trend_alignment: true, stop_mode: 'ob_edge', min_confirmations: 0,
   },
   structure_htf: { fractal_wing: 2, min_gap_bars: 3 },
   structure_ltf: { fractal_wing: 2, min_gap_bars: 3 },
   liquidity: { eqh_tolerance: Big('0.0015'), liquidity_lookback: 10 },
   order_block: { impulse_min_pct: Big('0.01'), impulse_max_bars: 5, ob_max_pct: Big('0.06'), ob_zone_mode: 'candle', min_swept_swing_count: 1, enabled: true },
   range: { range_tolerance: Big('0.005'), min_touches: 2, swing_lookback: 10, enabled: false },
+  fvg: { enabled: true, max_leg: 3, min_gap_pct: Big('0'), overlap_max: Big('0.5'), mitigation_pct: Big('0.5') },
 };
 
 function fmt_bucket_row(b: Bucket): string {

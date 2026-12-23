@@ -6,7 +6,8 @@ import type { StructureParams } from '../../core/domain/smc/structure/types.js';
 import { LiquidityTracker } from '../../core/domain/smc/zones/liquidity.js';
 import { OrderBlockDetector } from '../../core/domain/smc/zones/order-block.js';
 import { RangeDetector } from '../../core/domain/smc/zones/range.js';
-import type { LiquidityParams, OrderBlockParams, RangeParams } from '../../core/domain/smc/zones/types.js';
+import { FVGDetector } from '../../core/domain/smc/zones/fvg.js';
+import type { LiquidityParams, OrderBlockParams, RangeParams, FvgParams } from '../../core/domain/smc/zones/types.js';
 import { FuturesExchange } from '../../core/domain/smc/exchange/futures-exchange.js';
 import { SmcStrategy } from '../../core/domain/smc/strategy/smc-strategy.js';
 import type { StrategyParams, Trade } from '../../core/domain/smc/strategy/types.js';
@@ -24,6 +25,7 @@ export interface SmcBacktestInput {
   liquidity: LiquidityParams;
   order_block: OrderBlockParams;
   range: RangeParams;
+  fvg: FvgParams;
 }
 
 export interface SmcBacktestResult {
@@ -40,6 +42,7 @@ export function run_smc_backtest(input: SmcBacktestInput): SmcBacktestResult {
   const liquidity = new LiquidityTracker(input.liquidity);
   const ob_detector = new OrderBlockDetector(input.order_block);
   const range_detector = new RangeDetector(input.range);
+  const fvg_detector = new FVGDetector(input.fvg);
   const exchange = new FuturesExchange({
     start_cash: input.start_cash, fee_bps: input.fee_bps,
     slippage_bps: input.slippage_bps, spread_bps: input.spread_bps,
@@ -60,6 +63,8 @@ export function run_smc_backtest(input: SmcBacktestInput): SmcBacktestResult {
       for (const z of range_detector.check(prev)) strategy.register_ob(z);
       // стратегия знает актуальный тренд HTF к моменту входов на 15м (после обновления структуры/зон)
       strategy.set_htf_trend(structure_1h.state().trend);
+      for (const f of fvg_detector.push_closed_bar(prev)) void f; // копим активные FVG
+      strategy.set_active_fvgs(fvg_detector.active());
     }
     const m15 = out.get(900)!;
     if (m15.closed) {

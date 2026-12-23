@@ -67,3 +67,21 @@ export interface OrderBlockParams {
   min_swept_swing_count: number; // мин. swing_count снятого уровня для валидности ОБ; 1 = без фильтра значимости, ≥2 = требовать кластер EQH/EQL
   enabled: boolean;          // тоггл: включён ли детектор ордерблоков
 }
+
+// Fair Value Gap (имбаланс): разрыв справедливой стоимости.
+export interface FVG {
+  direction: 'bull' | 'bear';
+  top: Dec;
+  bottom: Dec;
+  ts_start: number;   // ts свечи c1 (до импульсной ноги)
+  ts_end: number;     // ts свечи c3 (после ноги)
+  mitigated: boolean;
+}
+
+export interface FvgParams {
+  enabled: boolean;      // тоггл детекции FVG (деф. true)
+  max_leg: number;       // макс. импульсных свеч в ноге для объединения (деф. 3)
+  min_gap_pct: Dec;      // мин. высота зоны, доля цены (деф. 0 = любая)
+  overlap_max: Dec;      // макс. overlap_ratio соседних свеч ноги (деф. 0.5)
+  mitigation_pct: Dec;   // доля высоты зоны для закрытия FVG (деф. 0.5)
+}
